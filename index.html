@@ -1317,6 +1317,30 @@ html[data-theme=dark] #u2card button{background:#2a3038}
 .cgstudio{margin:0;font-size:19px;font-weight:600;color:#33414d;letter-spacing:.02em}
 #top .cgacct{background:transparent;border:1px solid rgba(255,255,255,.22);color:#fff;cursor:pointer}
 #top .cgacct:hover{background:rgba(255,255,255,.1)}
+
+/* round 17 */
+.woodpick{margin-top:6px}.woodsw{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}
+.woodsw .wsw{width:34px;height:34px;border-radius:8px;border:2px solid transparent;cursor:pointer;padding:0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.woodsw .wsw.on{border-color:var(--accent)}.woodsw .wsw.own{display:grid;place-items:center;background:conic-gradient(#d8c3a0,#7a3b26,#3a2a20,#d8c3a0)}
+.woodsw .wsw.own input{opacity:0;width:100%;height:100%;cursor:pointer}
+.cpstone{padding:0 12px 4px}.cpup{margin-inline-start:auto;gap:6px}.cpup button{white-space:nowrap}
+#c2d.rotgrip{cursor:grab}
+.afgo{margin-top:10px;width:100%;padding:10px}
+
+/* shared library (super admin) */
+.platlib h3{margin:0 0 4px}.pltabs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.pladd{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px;border:1px dashed var(--line,#d6d6d0);border-radius:10px;margin-bottom:8px}
+.pladd input:not([type=color]){flex:1;min-width:120px}.pladd .plcode{flex:0 1 110px;min-width:80px}.pladd .note{flex-basis:100%}
+.plth{width:44px;height:44px;border-radius:8px;flex:none;background:#eee;display:grid;place-items:center;font-style:normal;font-size:22px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.1)}
+.pllist{display:flex;flex-direction:column;gap:6px;max-height:420px;overflow:auto}
+.plrow{display:flex;align-items:center;gap:10px;padding:6px;border:1px solid var(--line,#e2e2dc);border-radius:10px}
+.plnm{flex:1;min-width:0;display:flex;flex-direction:column}.plnm small{color:#6a7480}
+.plbtn{display:flex;gap:4px;flex-wrap:wrap}
+.plgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;max-height:480px;overflow:auto;margin-top:8px}
+.pltile{border:1px solid var(--line,#e2e2dc);border-radius:10px;padding:6px;display:flex;flex-direction:column;gap:3px;font-size:12px}
+.pltile i{height:70px;border-radius:6px}.pltile.on{border-color:#1d6fd6;box-shadow:0 0 0 1px #1d6fd6}.pltile small{color:#6a7480}
+.libnote{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:70;background:#0e1116;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;align-items:center;gap:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);font-size:14px;max-width:calc(100% - 32px)}
+.libnote .libx{background:none;border:0;color:#fff;font-size:16px;cursor:pointer;padding:2px 6px}
 </style>
 </head>
 <body>
@@ -2401,7 +2425,7 @@ function validateDoc(doc) {
     if (outside) issues.push({ lvl: 'error', msg: '{l} is outside the room or crosses a wall', p: { l: L }, ref: { kind: 'item', id: it.id } });
     if (it.elev + it.h > doc.room.height + G.TOL) issues.push({ lvl: 'warn', msg: '{l} is higher than the ceiling', p: { l: L }, ref: { kind: 'item', id: it.id } });
     // openings blocked
-    if (!D.wallMount && D.cat !== 'light') for (const o of doc.openings) {
+    if (!D.wallMount && D.cat !== 'light' && !D.rug) for (const o of doc.openings) {
       if (o.show === 'wall') continue;
       const w = walls.find(x => x.id === o.wall); if (!w) continue;
       const a = G.add(w.a, G.mul(w.e, o.offset)), depth = o.kind === 'door' ? o.width : 60;
@@ -2417,6 +2441,7 @@ function validateDoc(doc) {
     const a = items[i], b = items[j];
     if (!DEFS[a.def] || !DEFS[b.def]) continue;
     if (DEFS[a.def].cat === 'light' || DEFS[b.def].cat === 'light') continue;
+    if (DEFS[a.def].rug || DEFS[b.def].rug) continue;   // a rug lies under everything
     if (a.host === b.id || b.host === a.id) continue;   // gas cylinder inside its cabinet
     if (a.elev >= b.elev + b.h - G.TOL || b.elev >= a.elev + a.h - G.TOL) continue;
     if (ovl(a, b))
@@ -3216,7 +3241,7 @@ addAR({
 // catalogue. Big models are simplified so the program stays fast.
 // Stored inside the project (no internet needed).
 // =====================================================================
-const MODEL_TRI_LIMIT = 7000;
+const MODEL_TRI_LIMIT = 16000;
 const b64enc = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
 const b64dec = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
 const MODEL_CACHE = new Map();   // id -> decoded {pos: Float32Array, col: Uint8Array, grp: Uint8Array}
@@ -3225,7 +3250,24 @@ function modelData(m) {
   if (d && d.src === m.pos) return d;
   const pos = new Int16Array(b64dec(m.pos).buffer), col = b64dec(m.col), grp = b64dec(m.grp);
   d = { src: m.pos, pos, col, grp, T: pos.length / 9 };
+  // picture coordinates of each corner (0..1 like the original)
+  if (m.uv && m.uvr) { try { const q = new Uint16Array(b64dec(m.uv).buffer), [u0, u1, v0, v1] = m.uvr, uv = new Float32Array(q.length);
+    for (let i = 0; i < q.length; i += 2) { uv[i] = u0 + q[i] / 65535 * (u1 - u0); uv[i + 1] = v0 + q[i + 1] / 65535 * (v1 - v0); } if (uv.length === d.T * 6) d.uv = uv; } catch (e) {} }
+  // smooth surfaces: each corner gets the average direction of the faces around it (sharp edges over 50° stay sharp)
+  try { d.nrm = modelNormals(pos, grp, d.T); } catch (e) {}
   MODEL_CACHE.set(m.id, d); return d;
+}
+function modelNormals(P, grp, T) {
+  const fn = new Float32Array(T * 3), key = new Map(), out = new Float32Array(T * 9), cosL = Math.cos(50 * Math.PI / 180);
+  for (let t = 0; t < T; t++) { const i = t * 9, ax = P[i + 3] - P[i], ay = P[i + 4] - P[i + 1], az = P[i + 5] - P[i + 2], bx = P[i + 6] - P[i], by = P[i + 7] - P[i + 1], bz = P[i + 8] - P[i + 2];
+    fn[t * 3] = ay * bz - az * by; fn[t * 3 + 1] = az * bx - ax * bz; fn[t * 3 + 2] = ax * by - ay * bx;
+    for (let k = 0; k < 3; k++) { const j = i + k * 3, kk = grp[t] + ':' + P[j] + ',' + P[j + 1] + ',' + P[j + 2]; let a = key.get(kk); if (!a) key.set(kk, a = []); a.push(t * 3 + k); } }
+  const len = t => Math.hypot(fn[t * 3], fn[t * 3 + 1], fn[t * 3 + 2]) || 1;
+  for (const a of key.values()) for (const c of a) {
+    const t = Math.floor(c / 3), L = len(t), nx = fn[t * 3] / L, ny = fn[t * 3 + 1] / L, nz = fn[t * 3 + 2] / L; let sx = 0, sy = 0, sz = 0;
+    for (const c2 of a) { const t2 = Math.floor(c2 / 3), L2 = len(t2); if ((fn[t2 * 3] * nx + fn[t2 * 3 + 1] * ny + fn[t2 * 3 + 2] * nz) / L2 < cosL) continue; sx += fn[t2 * 3]; sy += fn[t2 * 3 + 1]; sz += fn[t2 * 3 + 2]; }
+    const l = Math.hypot(sx, sy, sz) || 1; out[c * 3] = sx / l; out[c * 3 + 1] = sy / l; out[c * 3 + 2] = sz / l; }
+  return out;
 }
 function registerModels(doc) {
   for (const k of Object.keys(DEFS)) if (k.startsWith('mdl_')) delete DEFS[k];
@@ -3255,7 +3297,7 @@ async function importModelFiles(files) {
 }
 // mesh: {tris: [[x,y,z]*3 ...], cols: ['#rrggbb' per tri], grps: [index per tri], groups: [{name, alpha}], unit: 'm'|'?'}
 function bakeModel(mesh, name, opts = {}) {
-  let { tris, cols, grps } = mesh;
+  let { tris, cols, grps } = mesh, uvs = mesh.uvs || null;
   // units: glTF is metres; for OBJ guess from the size
   let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
   for (const t of tris) for (const p of t) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); z0 = Math.min(z0, p[2]); z1 = Math.max(z1, p[2]); }
@@ -3265,11 +3307,11 @@ function bakeModel(mesh, name, opts = {}) {
   if (tris.length > MODEL_TRI_LIMIT) {
     let lo = 8, hi = 400, best = null;
     for (let it = 0; it < 9; it++) {
-      const n = Math.round((lo + hi) / 2), r = clusterTris(tris, cols, grps, n, [x0, y0, z0], big);
+      const n = Math.round((lo + hi) / 2), r = clusterTris(tris, cols, grps, n, [x0, y0, z0], big, uvs);
       if (r.tris.length > MODEL_TRI_LIMIT) hi = n; else { best = r; lo = n; }
     }
-    if (!best) best = clusterTris(tris, cols, grps, 8, [x0, y0, z0], big);
-    ({ tris, cols, grps } = best);
+    if (!best) best = clusterTris(tris, cols, grps, 8, [x0, y0, z0], big, uvs);
+    ({ tris, cols, grps } = best); uvs = best.uvs;
   }
   const W = Math.max(1, Math.round((x1 - x0) * k)), H = Math.max(1, Math.round((y1 - y0) * k)), D = Math.max(1, Math.round((z1 - z0) * k));
   const sc = Math.min(1, 32000 / Math.max(W, H, D));       // Int16 storage
@@ -3284,21 +3326,32 @@ function bakeModel(mesh, name, opts = {}) {
     col[j] = q; grp[j] = Math.min(255, grps[j] || 0);
   });
   return { id: uid('m'), name: name || 'Model', cat: opts.cat || 'appliance', w: W, h: H, d: D, sc, pal, groups: mesh.groups.slice(0, 256).map(g => ({ name: g.name || '', alpha: g.alpha || 0, metal: g.metal || 0, gloss: g.gloss })),
-    pos: b64enc(new Uint8Array(pos.buffer)), col: b64enc(col), grp: b64enc(grp), T: tris.length, src: mesh.src || '' };
+    pos: b64enc(new Uint8Array(pos.buffer)), col: b64enc(col), grp: b64enc(grp), T: tris.length, src: mesh.src || '', ...modelUVPack(uvs, grps, mesh.texs) };
+}
+// the picture coordinates of every corner, packed in 16 bits, and the pictures of the parts that have one
+function modelUVPack(uvs, grps, texs) {
+  if (!uvs || !texs || !Object.keys(texs).length) return {};
+  let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
+  for (const t of uvs) if (t) for (const [u, v] of t) { u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
+  if (!isFinite(u0)) return {};
+  const du = (u1 - u0) || 1, dv = (v1 - v0) || 1, q = new Uint16Array(uvs.length * 6);
+  uvs.forEach((t, j) => { for (let k = 0; k < 3; k++) { const c = t ? t[k] : [u0, v0]; q[j * 6 + k * 2] = Math.round((c[0] - u0) / du * 65535); q[j * 6 + k * 2 + 1] = Math.round((c[1] - v0) / dv * 65535); } });
+  const used = new Set(grps.map(g => Math.min(255, g || 0))), tex = {}; for (const [g, u] of Object.entries(texs)) if (used.has(+g)) tex[g] = u;
+  return Object.keys(tex).length ? { uv: b64enc(new Uint8Array(q.buffer)), uvr: [u0, u1, v0, v1], tex } : {};
 }
 function nearestPal(pal, c) { const a = hexRGB(c); let bi = 0, bd = Infinity; pal.forEach((p, i) => { const b = hexRGB(p), d = (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2; if (d < bd) { bd = d; bi = i; } }); return bi; }
-function clusterTris(tris, cols, grps, n, o, big) {
+function clusterTris(tris, cols, grps, n, o, big, uvs) {
   const cell = big / n, key = p => Math.floor((p[0] - o[0]) / cell) + ',' + Math.floor((p[1] - o[1]) / cell) + ',' + Math.floor((p[2] - o[2]) / cell);
   const acc = new Map();
   for (const t of tris) for (const p of t) { const k = key(p); const a = acc.get(k); if (a) { a[0] += p[0]; a[1] += p[1]; a[2] += p[2]; a[3]++; } else acc.set(k, [p[0], p[1], p[2], 1]); }
   const rep = new Map(); for (const [k, a] of acc) rep.set(k, [a[0] / a[3], a[1] / a[3], a[2] / a[3]]);
-  const out = [], oc = [], og = [], seen = new Set();
+  const out = [], oc = [], og = [], ou = [], seen = new Set();
   tris.forEach((t, j) => {
     const ks = t.map(key); if (ks[0] === ks[1] || ks[1] === ks[2] || ks[0] === ks[2]) return;
     const sig = ks.slice().sort().join('|') + '|' + grps[j]; if (seen.has(sig)) return; seen.add(sig);
-    out.push(ks.map(k => rep.get(k))); oc.push(cols[j]); og.push(grps[j]);
+    out.push(ks.map(k => rep.get(k))); oc.push(cols[j]); og.push(grps[j]); ou.push(uvs ? uvs[j] : null);
   });
-  return { tris: out, cols: oc, grps: og };
+  return { tris: out, cols: oc, grps: og, uvs: ou };
 }
 const lin2hex = c => '#' + c.slice(0, 3).map(v => Math.round(Math.pow(clamp(v, 0, 1), 1 / 2.2) * 255).toString(16).padStart(2, '0')).join('');
 const rgb2hex = c => '#' + c.slice(0, 3).map(v => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, '0')).join('');
@@ -3308,7 +3361,14 @@ async function loadSampler(blobOrUrl) {
   const S = 128, cv = document.createElement('canvas'); cv.width = cv.height = S; const g = cv.getContext('2d'); g.drawImage(im, 0, 0, S, S);
   const d = g.getImageData(0, 0, S, S).data;
   if (typeof blobOrUrl !== 'string') URL.revokeObjectURL(url);
-  return (u, v) => { const x = ((Math.floor(u * S) % S) + S) % S, y = ((Math.floor(v * S) % S) + S) % S, i = (y * S + x) * 4; return [d[i], d[i + 1], d[i + 2]]; };
+  const fn = (u, v) => { const x = ((Math.floor(u * S) % S) + S) % S, y = ((Math.floor(v * S) % S) + S) % S, i = (y * S + x) * 4; return [d[i], d[i + 1], d[i + 2]]; };
+  fn.im = im; return fn;
+}
+// the model's own picture, kept (at most 1024 px) so it is wrapped on the model as in the original
+function texDataURL(im) {
+  if (!im) return null; const k = Math.min(1, 1024 / Math.max(im.naturalWidth || im.width, im.naturalHeight || im.height)); const cv = document.createElement('canvas');
+  cv.width = Math.max(1, Math.round((im.naturalWidth || im.width) * k)); cv.height = Math.max(1, Math.round((im.naturalHeight || im.height) * k)); cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+  try { return cv.toDataURL('image/jpeg', .84); } catch (e) { return null; }
 }
 // ---- glTF / GLB
 async function parseGLTF(src, binary, find) {
@@ -3361,7 +3421,7 @@ async function parseGLTF(src, binary, find) {
     if (ms) { let sm = 0, sr = 0, n = 0; for (let a = 0.05; a < 1; a += 0.1) for (let b = 0.05; b < 1; b += 0.1) { const c = ms(a, b); sr += c[1] / 255; sm += c[2] / 255; n++; } met *= sm / n; rou *= sr / n; }
     if (/steel|inox|stainless|chrome|metal|alumin/i.test(g.name || '')) met = Math.max(met, 0.8);
     g.metal = met > 0.35 ? 1 : 0; g.gloss = Math.round(clamp(1 - rou, 0, 1) * 100); }
-  const tris = [], cols = [], grps = [];
+  const tris = [], cols = [], grps = [], uvs = [];
   const mul = (A, B) => { const o = new Array(16).fill(0); for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) for (let k = 0; k < 4; k++) o[c * 4 + r] += A[k * 4 + r] * B[c * 4 + k]; return o; };
   const trs = nd => {
     if (nd.matrix) return nd.matrix.slice();
@@ -3385,7 +3445,7 @@ async function parseGLTF(src, binary, find) {
         if (VC) { const s = [0, 0, 0]; for (const q of [ia, ib, ic]) for (let j = 0; j < 3; j++) s[j] += VC.a[q * VC.n + j] / 3; c = c.map((v, j) => v * s[j]); }
         if (g.sampler && UV) { const u = (UV[ia * 2] + UV[ib * 2] + UV[ic * 2]) / 3, v = (UV[ia * 2 + 1] + UV[ib * 2 + 1] + UV[ic * 2 + 1]) / 3, s = g.sampler(u, v); cols.push(rgb2hex(s.map((x, j) => x * Math.pow(c[j], 1 / 2.2)))); }
         else cols.push(lin2hex(c));
-        grps.push(gi);
+        grps.push(gi); uvs.push(g.sampler && UV ? [[UV[ia * 2], UV[ia * 2 + 1]], [UV[ib * 2], UV[ib * 2 + 1]], [UV[ic * 2], UV[ic * 2 + 1]]] : null);
       }
     }
     for (const ch of nd.children || []) walk(ch, M);
@@ -3393,11 +3453,12 @@ async function parseGLTF(src, binary, find) {
   const I = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
   const sc = (json.scenes || [])[json.scene || 0];
   for (const ni of sc ? sc.nodes : (json.nodes || []).map((_, i) => i)) walk(ni, I);
-  return { tris, cols, grps, groups: groups.map(g => ({ name: g.name, alpha: g.alpha, metal: g.metal, gloss: g.gloss })), unit: 'm' };
+  const texs = {}; groups.forEach((g, i) => { if (g.sampler && g.sampler.im && grps.includes(i)) { const u = texDataURL(g.sampler.im); if (u) texs[i] = u; } });
+  return { tris, cols, grps, uvs, texs, groups: groups.map(g => ({ name: g.name, alpha: g.alpha, metal: g.metal, gloss: g.gloss })), unit: 'm' };
 }
 // ---- OBJ + MTL
 async function parseOBJ(text, find) {
-  const V = [], VT = [], tris = [], cols = [], grps = [], mats = {}, groups = [];
+  const V = [], VT = [], tris = [], cols = [], grps = [], uvs = [], mats = {}, groups = [];
   let cur = null;
   const mtlLines = [];
   for (const line of text.split(/\r?\n/)) { const m = line.match(/^\s*mtllib\s+(.+)$/); if (m) { const f = find(m[1].trim()); if (f) mtlLines.push(...(await f.text()).split(/\r?\n/)); } }
@@ -3427,11 +3488,12 @@ async function parseOBJ(text, find) {
         const kd = m ? m.kd : [.8, .8, .8];
         if (m && m.sampler && tri.every(q => VT[q[1]])) { const u = tri.reduce((s, q) => s + VT[q[1]][0], 0) / 3, v = tri.reduce((s, q) => s + VT[q[1]][1], 0) / 3, s = m.sampler(u, 1 - v); cols.push(rgb2hex(s.map((x, c) => x * Math.min(1, kd[c] * 1.2)))); }
         else cols.push(rgb2hex(kd.map(x => Math.pow(clamp(x, 0, 1), 1 / 2.2) * 255)));
-        grps.push(gi);
+        grps.push(gi); uvs.push(m && m.sampler && tri.every(q => VT[q[1]]) ? tri.map(q => [VT[q[1]][0], 1 - VT[q[1]][1]]) : null);
       }
     }
   }
-  return { tris, cols, grps, groups, unit: '?' };
+  const texs = {}; groups.forEach((g, i) => { const m = mats[g.name]; if (m && m.sampler && m.sampler.im) { const u = texDataURL(m.sampler.im); if (u) texs[i] = u; } });
+  return { tris, cols, grps, uvs, texs, groups, unit: '?' };
 }
 // re-orient a stored model (turn 90° about the vertical, or swap Z-up to Y-up)
 function reorientModel(m, op) {
@@ -3482,6 +3544,10 @@ function modelFaces(out, it, D, tint) {
     const g = md.grp[t], lk = partLook(g), grpI = m.groups[g] || {};
     const f = { pts: [a, b, c], n: { x: n.x / ln, y: n.y / ln, z: n.z / ln }, color: tint(lk && lk.c ? lk.c : (m.pal[md.col[t]] || '#c9ccd0')), tag: it.id, twoSided: true, gloss: lk && lk.gloss != null ? lk.gloss : (grpI.gloss != null ? Math.max(20, grpI.gloss) : 25), metal: lk && lk.metal != null ? (lk.metal || undefined) : (grpI.metal ? true : undefined) };
     if (lk && lk.img) f.tex = { kind: 'mat', img: lk.img, size: lk.size || 600, bump: lk.bump };
+    else if (!lk && m.tex && m.tex[g] && md.uv && !grpI.alpha) { const q = t * 6; f.tex = { kind: 'model', img: m.tex[g], bump: 0 }; f.muv = [[md.uv[q], md.uv[q + 1]], [md.uv[q + 2], md.uv[q + 3]], [md.uv[q + 4], md.uv[q + 5]]]; }
+    if (md.nrm && !(roles[g] && ang > 0.001)) { const vn = []; for (let k = 0; k < 3; k++) { const j = t * 9 + k * 3, lx = md.nrm[j] / kx, ly = md.nrm[j + 1] / ky, lz = md.nrm[j + 2] / kz;
+        let w = { x: F.U3.x * lx + F.N3.x * lz, y: ly, z: F.U3.z * lx + F.N3.z * lz }; const l = Math.hypot(w.x, w.y, w.z) || 1; w = { x: w.x / l, y: w.y / l, z: w.z / l }; vn.push(w); }
+      const sd = vn[0].x * f.n.x + vn[0].y * f.n.y + vn[0].z * f.n.z + vn[1].x * f.n.x + vn[1].y * f.n.y + vn[1].z * f.n.z; f.vn = sd < 0 ? vn.map(w => ({ x: -w.x, y: -w.y, z: -w.z })) : vn; }
     if (grpI.alpha && !(lk && lk.c)) f.alpha = grpI.alpha;
     out.push(f);
   }
@@ -3501,6 +3567,20 @@ addAR({
   'Models are saved inside the project. Very detailed models are simplified to keep the program fast.': 'الموديلات بتتحفظ جوه المشروع. الموديلات المفصلة جداً بتتبسط عشان البرنامج يفضل سريع.',
   'Use as': 'استخدمه كـ', 'Appliance (on the floor)': 'جهاز (على الأرض)', 'On the worktop': 'على الرخامة', 'On the wall': 'على الحيطة', 'Like the model': 'زي الموديل', 'Default': 'افتراضي',
 });
+
+// pictures of the models for the 3D view: loaded once, the view is drawn again when one arrives
+const MODEL_IMG = new Map();
+function modelTexReady(url) { let e = MODEL_IMG.get(url); if (!e) { const im = new Image(); e = { im, ok: false }; MODEL_IMG.set(url, e); im.onload = () => { e.ok = true; try { draw3D(); } catch (er) {} }; im.src = url; } return e.ok; }
+function glModelTex(gl, url) {
+  const e = MODEL_IMG.get(url); if (!e || !e.ok) return null; GLV.mtex = GLV.mtex || new Map();
+  let tex = GLV.mtex.get(url); if (tex) return tex;
+  tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, e.im); gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+  if (GLV.aniso) gl.texParameterf(gl.TEXTURE_2D, GLV.aniso.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+  if (GLV.mtex.size > 24) { for (const [k, v] of GLV.mtex) { gl.deleteTexture(v); GLV.mtex.delete(k); break; } }
+  GLV.mtex.set(url, tex); return tex;
+}
 
 // =====================================================================
 // Switches and sockets, gas cylinder / meter / pipe, automatic worktop,
@@ -6056,7 +6136,7 @@ function draw3D(opt) {
   const faces = buildScene(B), drawn = [];
   for (const f of faces) {
     if (v3.dot(f.n, v3.sub(B.E, f.pts[0])) <= 0) { if (!f.twoSided) continue; f.n = v3.mul(f.n, -1); }
-    const pat = f.tex ? (f.tex.kind === 'wall' ? wallPat : matPattern(ctx, f.tex)) : null; f._pat = pat;
+    const pat = f.tex ? (f.tex.kind === 'wall' ? wallPat : f.tex.kind === 'model' ? null : matPattern(ctx, f.tex)) : null; f._pat = pat;
     const pr = clipProj(f.pts, pat ? f.pts.map(p => faceUV(f, p)) : null); if (!pr) continue;
     drawn.push({ f, pr });
   }
@@ -6661,7 +6741,7 @@ void main(){ vPos=aPos; vNor=aNor; vCol=aCol; vGloss=aGloss; vUV=aUV; vTex=aTex;
 const FS = `#version 300 es
 precision highp float;
 in vec3 vPos, vNor, vCol; in float vGloss, vTex; in vec2 vUV; in vec4 vL1, vL2;
-uniform sampler2D uSh1, uSh2, uT1, uT2, uM0, uM1, uM2, uM3, uM4, uM5; uniform vec2 uTile1, uTile2; uniform float uMS[6]; uniform float uMB[6];
+uniform sampler2D uSh1, uSh2, uT1, uT2, uM0, uM1, uM2, uM3, uM4, uM5, uM6, uM7, uM8, uM9; uniform vec2 uTile1, uTile2; uniform float uMS[10]; uniform float uMB[10];
 uniform vec3 uEye, uKey, uSky, uKeyC; uniform float uKeyI, uSkyI, uAmb, uAlpha, uExposure, uEnvOn, uTone; uniform samplerCube uEnv; uniform vec3 uBox, uBoxR, uEnvMin, uEnvMax, uEnvPos;
 uniform int uPN; uniform vec3 uPP[48], uPC[48], uPD[48]; uniform float uPR[48], uPS[48];
 out vec4 o;
@@ -6688,7 +6768,9 @@ void main(){
     int m = int(vTex + 0.5) - 3;
     if (m == 0) base = texture(uM0, vUV / uMS[0]).rgb; else if (m == 1) base = texture(uM1, vUV / uMS[1]).rgb;
     else if (m == 2) base = texture(uM2, vUV / uMS[2]).rgb; else if (m == 3) base = texture(uM3, vUV / uMS[3]).rgb;
-    else if (m == 4) base = texture(uM4, vUV / uMS[4]).rgb; else base = texture(uM5, vUV / uMS[5]).rgb;
+    else if (m == 4) base = texture(uM4, vUV / uMS[4]).rgb; else if (m == 5) base = texture(uM5, vUV / uMS[5]).rgb;
+    else if (m == 6) base = texture(uM6, vUV / uMS[6]).rgb; else if (m == 7) base = texture(uM7, vUV / uMS[7]).rgb;
+    else if (m == 8) base = texture(uM8, vUV / uMS[8]).rgb; else base = texture(uM9, vUV / uMS[9]).rgb;
     // relief (bump) from the texture's light and dark: wood pores, stone, concrete
     // gloss lacquer is smooth on top: relief fades out as gloss rises
     float gq = clamp(gl2 / 100.0, 0.0, 1.0), bm = uMB[m] * (1.0 - gq) * (1.0 - gq);
@@ -6836,7 +6918,7 @@ function glTexture(gl, fin) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
     if (GLV.aniso) gl.texParameterf(gl.TEXTURE_2D, GLV.aniso.TEXTURE_MAX_ANISOTROPY_EXT, 8);
-    if (GLV.texCache.size > 12) { for (const [k, v] of GLV.texCache) { gl.deleteTexture(v); GLV.texCache.delete(k); break; } }
+    if (GLV.texCache.size > 28) { for (const [k, v] of GLV.texCache) { gl.deleteTexture(v); GLV.texCache.delete(k); break; } }
     GLV.texCache.set(cnv, tex);
   }
   return tex;
@@ -6871,7 +6953,7 @@ function glMesh(B, photo) {
   let faces;
   try { faces = buildScene(B); } finally { E3.photo = false; }
   const op = [], tr = [], mats = [];
-  const slotOf = tex => { const key = tex.img.length + tex.img.slice(-40) + '|' + tex.size; let i = mats.findIndex(m => m.key === key); if (i < 0) { if (mats.length >= 6) return -1; mats.push({ key, tex }); i = mats.length - 1; } return i; };
+  const slotOf = tex => { const key = tex.img.length + tex.img.slice(-40) + '|' + tex.size; let i = mats.findIndex(m => m.key === key); if (i < 0) { if (mats.length >= 10) return -1; mats.push({ key, tex }); i = mats.length - 1; } return i; };
   const push = (arr, p, n, col, gloss, uv, tex) => arr.push(p.x, p.y, p.z, n.x, n.y, n.z, col[0], col[1], col[2], gloss, uv[0], uv[1], tex);
   const doc = App.doc, ff = doc.finish.floor, wf = doc.finish.wall;
   const floorTex = ff.mode === 'tiles' && tileCanvas(ff) ? 1 : 0, wallTex = wf.mode === 'tiles' && tileCanvas(wf) ? 2 : 0;
@@ -6882,10 +6964,11 @@ function glMesh(B, photo) {
     const arr = f.alpha ? tr : op, col = hexRGB(f.color), g = (f.gloss || 0) + (f.metal ? 200 : 0);
     let texId = 0;
     if (f.tex && f.tex.kind === 'wall' && wallTex) texId = 2;
+    else if (f.tex && f.tex.kind === 'model' && f.muv && !f.alpha && modelTexReady(f.tex.img)) { const sl = slotOf(f.tex); if (sl >= 0) texId = 3 + sl; }
     else if (f.tex && f.tex.kind === 'mat' && !f.alpha && tileCanvas(matFin(f.tex))) { const sl = slotOf(f.tex); if (sl >= 0) texId = 3 + sl; }
-    const uv = p => { if (!texId) return [0, 0]; const q = faceUV(f, p); return [q.x, q.y]; };
+    const uv = (p, vi) => { if (!texId) return [0, 0]; if (f.muv && f.tex && f.tex.kind === 'model') return f.muv[vi]; const q = faceUV(f, p); return [q.x, q.y]; };
     const P = f.pts;
-    for (let i = 1; i < P.length - 1; i++) for (const [vi, p] of [[0, P[0]], [i, P[i]], [i + 1, P[i + 1]]]) push(arr, p, f.vn ? f.vn[vi] : f.n, col, f.tag === 'ceiling' ? 420 : f.emit ? 500 : f.alpha ? 1000 + Math.round(clamp(f.alpha, 0, .99) * 100) : g, uv(p), texId);
+    for (let i = 1; i < P.length - 1; i++) for (const [vi, p] of [[0, P[0]], [i, P[i]], [i + 1, P[i + 1]]]) push(arr, p, f.vn ? f.vn[vi] : f.n, col, f.tag === 'ceiling' ? 420 : f.emit ? 500 : f.alpha ? 1000 + Math.round(clamp(f.alpha, 0, .99) * 100) : g, uv(p, vi), texId);
   }
   // sun casters: full-height walls (even where the view cuts them away) and a ceiling
   const sun = [];
@@ -6969,14 +7052,14 @@ function glScene(gl, mesh, B, w, hh, o) {
   const bindT = (unit, tex, name) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(u[name], unit); };
   bindT(0, GLV.sh1.tex, 'uSh1'); bindT(1, GLV.sh2.tex, 'uSh2'); bindT(2, t1, 'uT1'); bindT(3, t2, 'uT2');
   gl.uniform2f(u.uTile1, ff.tileW || 600, ff.tileH || 600); gl.uniform2f(u.uTile2, wf.tileW || 300, wf.tileH || 600);
-  const ms = new Float32Array(6).fill(600);
-  for (let i = 0; i < 6; i++) {
-    const m = mesh.mats[i], tex = m ? glTexture(gl, matFin(m.tex)) : null;
-    if (m) ms[i] = m.tex.size || 600;
-    bindT(4 + i, tex || GLV.white, 'uM' + i);
+  const ms = new Float32Array(10).fill(600);
+  for (let i = 0; i < 10; i++) {
+    const m = mesh.mats[i], tex = m ? (m.tex.kind === 'model' ? glModelTex(gl, m.tex.img) : glTexture(gl, matFin(m.tex))) : null;
+    if (m) ms[i] = m.tex.kind === 'model' ? 1 : (m.tex.size || 600);
+    bindT(i < 6 ? 4 + i : 5 + i, tex || GLV.white, 'uM' + i);
   }
   gl.uniform1fv(u['uMS[0]'], ms);
-  if (u['uMB[0]']) { const mb = new Float32Array(6); for (let i = 0; i < 6; i++) mb[i] = mesh.mats[i] ? (mesh.mats[i].tex.bump ?? .5) : 0; gl.uniform1fv(u['uMB[0]'], mb); }
+  if (u['uMB[0]']) { const mb = new Float32Array(10); for (let i = 0; i < 10; i++) mb[i] = mesh.mats[i] ? (mesh.mats[i].tex.bump ?? .5) : 0; gl.uniform1fv(u['uMB[0]'], mb); }
   gl.uniform1f(u.uAlpha, 1);
   // environment cube map of the room, captured from its centre whenever the design changes
   const env = glEnvTarget(gl);
@@ -21653,6 +21736,344 @@ restoreBackup = (base => function (file) {
     toast(t('Restored {n} items. The page will reload.', { n })); setTimeout(() => location.reload(), 1200); };
   rd.readAsText(file);
 })(restoreBackup);
+
+// =====================================================================
+// Round 17: the old flat sinks leave the library; wood grain over the whole door with its colour; the worktop tab of the
+// quick setup with groups, a photo and the camera; a special unit chosen from the library always reaches the drawing;
+// a half-circle grip to turn any item by hand.
+// =====================================================================
+
+// ---------- 1. the old sinks (the deep rounded ones replace them); projects that have them keep them
+const OLD_SINKS = ['acc_sink_drain', 'acc_sink_round', 'acc_sink_15', 'acc_sink_sq', 'acc_sink_dbl', 'acc_sink_1b60', 'acc_sink_1b80'];
+for (const k of OLD_SINKS) if (DEFS[k]) DEFS[k].hidden = 1;
+for (const g of CATALOG_GROUPS) if (Array.isArray(g[1])) for (let i = g[1].length - 1; i >= 0; i--) if (OLD_SINKS.includes(g[1][i])) g[1].splice(i, 1);
+try { if (typeof LIB_TOPS !== 'undefined') for (const v of Object.values(LIB_TOPS)) if (Array.isArray(v)) for (let i = v.length - 1; i >= 0; i--) if (OLD_SINKS.includes(v[i])) v.splice(i, 1); } catch (e) {}
+
+// ---------- 2. wood grain: one picture covers the whole leaf (no repeat, no joins), in the colour chosen
+const WOOD_TONES = [['#d8c3a0', 'Light oak'], ['#c49a6c', 'Oak'], ['#a8794a', 'Honey oak'], ['#8a5a36', 'Teak'], ['#6b4428', 'Walnut'], ['#7a3b26', 'Mahogany'], ['#4a3022', 'Dark walnut'], ['#3a2a20', 'Wenge'], ['#d9cbb4', 'White-washed'], ['#8d867c', 'Grey oak']];
+function woodLeaf(col) {
+  return r11Canvas('woodleaf:' + col, 1024, 1024, (g, W, H) => {
+    const R = rand32(23), rgb = hexRGB(col);
+    g.fillStyle = col; g.fillRect(0, 0, W, H);
+    // soft lengthwise bands (the planks' colour changes a little)
+    for (let k = 0; k < 9; k++) { const x = R() * W, w2 = 40 + R() * 120, a = .03 + R() * .06, dk = R() > .5;
+      const gr = g.createLinearGradient(x - w2, 0, x + w2, 0); const c = dk ? `rgba(30,16,6,${a})` : `rgba(255,240,215,${a})`;
+      gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(.5, c); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - w2, 0, w2 * 2, H); }
+    // grain lines: they repeat exactly every 1024 px, so even a very tall leaf shows no join
+    for (let k = 0; k < 150; k++) { const x0 = R() * W, lw = .6 + R() * 2.6, dark = R() > .4, a = dark ? .06 + R() * .18 : .04 + R() * .08;
+      const f1 = 1 + Math.floor(R() * 3), f2 = 2 + Math.floor(R() * 4), A1 = 4 + R() * 12, A2 = 1 + R() * 4, ph = R() * 6.28;
+      g.strokeStyle = dark ? `rgba(${Math.max(0, rgb[0] - 90)},${Math.max(0, rgb[1] - 80)},${Math.max(0, rgb[2] - 70)},${a})` : `rgba(255,238,210,${a})`; g.lineWidth = lw;
+      for (const dx of [-W, 0, W]) { g.beginPath(); for (let y = 0; y <= H; y += 8) { const xx = x0 + dx + Math.sin(y / H * 6.283 * f1 + ph) * A1 + Math.sin(y / H * 6.283 * f2 + ph * 2) * A2; y ? g.lineTo(xx, y) : g.moveTo(xx, y); } g.stroke(); } }
+    // a few knots
+    for (let k = 0; k < 3; k++) { const cx = R() * W, cy = R() * H; for (let r = 3; r < 26; r += 3) { g.strokeStyle = `rgba(40,22,10,${.22 - r / 160})`; g.lineWidth = 1.2; g.beginPath(); g.ellipse(cx, cy, r * .55, r * 2.2, 0, 0, Math.PI * 2); g.stroke(); } }
+  });
+}
+addAR({ 'Natural wood grain on the door': 'عروق خشب طبيعي على الباب', 'Wood colour': 'لون الخشب', 'Own colour': 'لون تاني', 'Light oak': 'بلوط فاتح', 'Oak': 'بلوط', 'Honey oak': 'بلوط عسلي', 'Teak': 'تيك', 'Walnut': 'جوز', 'Mahogany': 'ماهوجني', 'Dark walnut': 'جوز غامق', 'Wenge': 'وينجي', 'White-washed': 'أبيض مغسول', 'Grey oak': 'بلوط رمادي', 'Plain colour': 'لون سادة' });
+{ const base = openingColours; openingColours = function (o) {
+  const out = base.apply(this, arguments);
+  if (o.kind !== 'door') return out;
+  // the old single button is replaced by the colours of the wood
+  for (let i = out.length - 1; i >= 0; i--) { const el = out[i]; if (el && el.textContent && el.textContent.includes(t('Natural wood grain on the door'))) out.splice(i, 1); }
+  const on = !!o.woodCol && !!o.leafImg;
+  const apply = c => edit(() => { o.woodCol = c; o.color = c; o.leafImg = woodLeaf(c); o.leafSize = 2400; o.leafCode = t('Natural wood grain'); });
+  const box = h('div', { class: 'woodpick' }, h('div', { class: 'subh' }, '🪵 ' + t('Natural wood grain on the door')),
+    h('div', { class: 'woodsw' }, ...WOOD_TONES.map(([c, l]) => h('button', { type: 'button', class: 'wsw' + (on && o.woodCol === c ? ' on' : ''), title: t(l), style: `background:${c} url(${woodLeaf(c)}) center/220%`, onclick: () => apply(c) })),
+      (() => { const inp = h('input', { type: 'color', value: o.woodCol || '#8a5a36', title: t('Own colour') }); inp.addEventListener('change', () => apply(inp.value)); return h('label', { class: 'wsw own', title: t('Own colour') }, inp); })()),
+    on ? h('button', { class: 'small linkbtn', onclick: () => edit(() => { delete o.leafImg; delete o.leafCode; delete o.woodCol; }) }, t('Plain colour')) : null);
+  out.push(box);
+  return out;
+}; }
+// doors saved with the old repeating picture get the new one
+{ const base = migrateDoc; migrateDoc = function () { const d = base.apply(this, arguments);
+  try { for (const o of (d && d.openings) || []) if (o.kind === 'door' && o.leafImg && o.leafCode === t('Natural wood grain') && !o.woodCol) { o.woodCol = o.color || '#8a5a36'; o.leafImg = woodLeaf(o.woodCol); o.leafSize = 2400; } } catch (e) {}
+  return d; }; }
+
+// ---------- 3. worktop in the quick setup: groups (Egyptian / imported / granite…), a photo or the camera
+{ const base = colourPopup; colourPopup = function (w) {
+  const pop = base.apply(this, arguments);
+  if (!pop || STY.open !== 'worktop') return pop;
+  try {
+    const grid = pop.querySelector('.cpgrid'), ctl = pop.querySelector('.cpctl'); if (!grid || !ctl) return pop;
+    const groups = STONE_GROUPS.filter(([k]) => k !== 'panels');
+    const chips = h('div', { class: 'kchips cpstone' });
+    const filt = () => { const g = STY.stoneGrp || ''; for (const tl of grid.querySelectorAll('.cptile')) { if (tl.classList.contains('none')) continue; const ti = tl.getAttribute('title') || ''; tl.style.display = !g || ti.includes(g) ? '' : 'none'; } };
+    const drawChips = () => { chips.textContent = ''; for (const [k, l] of groups) chips.append(h('button', { type: 'button', class: 'chip' + ((STY.stoneGrp || '') === k ? ' on' : ''), onclick: () => { STY.stoneGrp = k; drawChips(); filt(); } }, t(l))); };
+    drawChips();
+    const photo = cam => stoneUpload(u => { w.worktop = ownStone(u); renderFlow(); }, cam);
+    const btns = h('div', { class: 'brow cpup' }, h('button', { type: 'button', onclick: () => photo(false) }, '🖼 ' + t('Upload a photo')), h('button', { type: 'button', onclick: () => photo(true) }, '📷 ' + t('Take a photo')));
+    ctl.before(chips); ctl.append(btns);
+    new MutationObserver(filt).observe(grid, { childList: true }); filt();
+    // an own photo shows as the first tile
+    if (w.worktop && w.worktop.b === 'Photo') grid.prepend(h('div', { class: 'cptile on', title: t('Own photo') }, h('i', { style: `background:#ddd url(${w.worktop.img}) center/cover` }), h('b', null, t('Own photo')), h('small', null, '')));
+  } catch (e) { console.warn(e); }
+  return pop;
+}; }
+
+// ---------- 4. special units chosen from the library: the standard unit is not added first, and the chosen one always reaches the drawing
+{ const base = kfMakeRoom; kfMakeRoom = function (doc) {
+  const sp = (doc.form || {}).sp || {}, def = (doc.form || {}).spDef || {}, saved = {};
+  for (const k of Object.keys(def)) if (sp[k] && sp[k].on && def[k] && DEFS[def[k]]) { saved[k] = sp[k]; sp[k] = Object.assign({}, sp[k], { on: false }); }
+  try { return base.apply(this, arguments); } finally { for (const k of Object.keys(saved)) sp[k] = saved[k]; }
+}; }
+// no free wall: the chosen unit takes the place of a plain unit of the same kind (or of base units, for a tall one)
+function kfSwapInto(doc, id) {
+  const D = DEFS[id]; if (!D || !['base', 'wall', 'tall'].includes(D.cat)) return null;
+  const plain = o => isCab(o) && !cornerOf(o) && !(o.params && (o.params.kfspDef || o.params.kfsp)) && !/sink|cook|oven|fridge|hob|dw|housing/.test(o.def);
+  const same = doc.items.filter(o => plain(o) && DEFS[o.def].cat === D.cat).sort((a, b) => b.w - a.w);
+  const fitW = o => clamp(o.w, D.w[0], D.w[1]);
+  let host = same.find(o => o.w >= D.w[0] - 1);
+  if (!host && D.cat === 'tall') host = doc.items.filter(o => plain(o) && DEFS[o.def].cat === 'base' && o.w >= D.w[0] - 1).sort((a, b) => b.w - a.w)[0];
+  if (!host) return null;
+  const it = makeItem(doc, id); if (!it) return null;
+  const w = fitW(host), shift = (host.w - w) / 2, e = G.rot({ x: 1, y: 0 }, host.rot);
+  Object.assign(it, { w, rot: host.rot, x: Math.round(host.x - e.x * shift), y: Math.round(host.y - e.y * shift) });
+  if (D.cat === 'tall') { // what hangs above the old base unit goes too
+    const fp = { x: host.x, y: host.y, w: host.w, d: host.d, rot: host.rot };
+    doc.items = doc.items.filter(o => o === host || !(isCab(o) && DEFS[o.def].cat === 'wall' && ovl(o, Object.assign({}, fp, { def: host.def, h: 1, elev: 0 }))));
+  }
+  doc.items = doc.items.filter(o => o !== host); doc.items.push(it);
+  return it;
+}
+{ const base = kfPlaceDef; kfPlaceDef = function (doc, id, prefer) {
+  const r = base.apply(this, arguments); if (r) return r;
+  try { return kfSwapInto(doc, id); } catch (e) { console.warn(e); return null; }
+}; }
+
+// ---------- 5. a half circle to turn the selected item by hand (snaps to 15°, sticks at 0/45/90…; Shift = free)
+const ROT2 = { drag: null };
+function rotGripGeom(it) {
+  const c = toS(it), r = Math.max(it.w, it.d) / 2 * V.s + 26, a = (it.rot || 0) * Math.PI / 180, dir = { x: -Math.sin(a), y: Math.cos(a) };
+  return { c, r, k: { x: c.x + dir.x * r, y: c.y + dir.y * r }, a0: Math.atan2(dir.y, dir.x) };
+}
+function rotGripOn() { const it = selItem(); return it && App.tool === 'select' && !App.lockEdits && !(MSEL && MSEL.ids && MSEL.ids.size > 1) && App.mode !== '3d' && !it.isl ? it : null; }
+{ const base = draw2D; draw2D = function () {
+  const r = base.apply(this, arguments);
+  try {
+    const it = rotGripOn(); if (!it) return r;
+    const cv = $('#c2d'); if (!cv) return r; const g = cv.getContext('2d'), dpr = cv.width / (cv.clientWidth || cv.width);
+    const G2 = rotGripGeom(it); g.save(); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.strokeStyle = 'rgba(29,111,214,.55)'; g.lineWidth = 2; g.setLineDash([5, 4]);
+    g.beginPath(); g.arc(G2.c.x, G2.c.y, G2.r, G2.a0 - Math.PI / 2, G2.a0 + Math.PI / 2); g.stroke(); g.setLineDash([]);
+    const big = E2.touch ? 14 : 10;
+    g.fillStyle = '#1d6fd6'; g.beginPath(); g.arc(G2.k.x, G2.k.y, big, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(G2.k.x, G2.k.y, big * .5, -2.2, 1.2); g.stroke();
+    if (ROT2.drag) { g.font = '600 13px system-ui'; g.textAlign = 'center'; const s = Math.round(((it.rot % 360) + 360) % 360) + '°'; const tw = g.measureText(s).width + 12;
+      g.fillStyle = 'rgba(14,17,22,.85)'; g.fillRect(G2.k.x - tw / 2, G2.k.y - big - 26, tw, 20); g.fillStyle = '#fff'; g.fillText(s, G2.k.x, G2.k.y - big - 11); }
+    g.restore();
+  } catch (e) {}
+  return r;
+}; }
+window.addEventListener('pointerdown', e => {
+  const cv = $('#c2d'); if (!cv || e.target !== cv || e.button !== 0) return;
+  const it = rotGripOn(); if (!it) return;
+  const rc = cv.getBoundingClientRect(), sp = { x: e.clientX - rc.left, y: e.clientY - rc.top }, G2 = rotGripGeom(it);
+  if (Math.hypot(sp.x - G2.k.x, sp.y - G2.k.y) > (e.pointerType === 'touch' ? 24 : 15)) return;
+  e.stopImmediatePropagation(); e.preventDefault();
+  begin(); ROT2.drag = { id: it.id, pid: e.pointerId }; try { cv.setPointerCapture(e.pointerId); } catch (er) {}
+}, true);
+window.addEventListener('pointermove', e => {
+  const d = ROT2.drag; if (!d || e.pointerId !== d.pid) return;
+  const it = App.doc.items.find(i => i.id === d.id), cv = $('#c2d'); if (!it || !cv) return;
+  e.stopImmediatePropagation();
+  const rc = cv.getBoundingClientRect(), c = toS(it), ang = Math.atan2(e.clientY - rc.top - c.y, e.clientX - rc.left - c.x) * 180 / Math.PI - 90;
+  let v = ((ang % 360) + 360) % 360;
+  if (!e.shiftKey) { const n45 = Math.round(v / 45) * 45; v = Math.abs(v - n45) < 5 ? n45 : Math.round(v / 15) * 15; }
+  it.rot = Math.round(v) % 360; draw2D(); try { draw3D(); } catch (er) {}
+}, true);
+const rotEnd = e => { const d = ROT2.drag; if (!d || (e && e.pointerId !== d.pid)) return; ROT2.drag = null; if (e) e.stopImmediatePropagation(); changed(); draw2D(); };
+window.addEventListener('pointerup', rotEnd, true); window.addEventListener('pointercancel', rotEnd, true);
+// the pointer shows a hand over the grip
+window.addEventListener('pointermove', e => {
+  const cv = $('#c2d'); if (!cv || e.target !== cv || ROT2.drag) return; const it = rotGripOn(); if (!it) { cv.classList.remove('rotgrip'); return; }
+  const rc = cv.getBoundingClientRect(), G2 = rotGripGeom(it); cv.classList.toggle('rotgrip', Math.hypot(e.clientX - rc.left - G2.k.x, e.clientY - rc.top - G2.k.y) < 15);
+});
+
+// ---------- 6. auto fill in the quick setup: a button that places the units now and opens them for moving / deleting
+addAR({ 'Place the units now and edit them': 'حط الوحدات دلوقتي وعدّلها', 'Drag a unit to move it · Delete removes it · the half circle turns it · Ctrl+Z undoes': 'اسحب أي وحدة تحركها · Delete تمسحها · نص الدايرة بتلفها · Ctrl+Z ترجع' });
+{ const base = autoFillBox; autoFillBox = function (w) {
+  const box = base.apply(this, arguments);
+  const add = () => {
+    if (!w.auto || !w.auto.on || box.querySelector('.afgo')) return;
+    box.append(h('button', { type: 'button', class: 'primary afgo', onclick: () => {
+      const go = [...document.querySelectorAll('#flow .fnav button.primary')].pop(); if (!go) return;
+      go.click();
+      setTimeout(() => { try { if (FLOW.step) return; App.tab = 'design'; App.mode = isPhone() ? '2d' : 'split'; setTool('select'); renderAll(); requestAnimationFrame(() => { fitView(); draw2D(); draw3D(); }); toast(t('Drag a unit to move it · Delete removes it · the half circle turns it · Ctrl+Z undoes')); } catch (e) {} }, 300);
+    } }, '👀 ' + t('Place the units now and edit them')));
+  };
+  add(); new MutationObserver(add).observe(box, { childList: true });
+  return box;
+}; }
+
+// =====================================================================
+// The shared library (online): the super admin adds marble, materials and 3D models, or a new picture for any catalogue
+// item; every company gets them. Each company's own uploads stay inside that company (its own data).
+// A company admin sees a small note when something new was added.
+// =====================================================================
+const PLAT = { items: [], ok: false };
+const PLAT_GROUPS = [['Egyptian marble', 'Egyptian marble'], ['Imported marble', 'Imported marble'], ['Egyptian granite', 'Egyptian granite'], ['Imported granite', 'Imported granite'], ['Flamed granite', 'Flamed granite']];
+const PLAT_KINDS = [['marble', 'Marble'], ['color', 'Materials & colours'], ['model', '3D models'], ['override', 'New pictures for the catalogue']];
+addAR({
+  'Shared library (all companies)': 'المكتبة المشتركة (لكل الشركات)', 'Materials & colours': 'خامات وألوان', '3D models': 'موديلات 3D', 'New pictures for the catalogue': 'تحديث صور الكتالوج',
+  'Add': 'إضافة', 'Name': 'الاسم', 'Group': 'المجموعة', 'Brand': 'الشركة', 'Code': 'الكود', 'Colour': 'اللون', 'Picture': 'الصورة', 'Category': 'النوع',
+  'Replace the picture': 'تحديث الصورة', 'Back to the original': 'رجّع الأصلي', 'Move up': 'لفوق', 'Move down': 'لتحت', 'Delete': 'حذف', 'Delete “{n}” for every company?': 'تحذف «{n}» من عند كل الشركات؟',
+  'Nothing added yet.': 'لسه مافيش حاجة متضافة.', 'Choose the picture first': 'اختار الصورة الأول', 'Type the name first': 'اكتب الاسم الأول', 'Choose the model file first': 'اختار ملف الموديل الأول',
+  'Saving…': 'بيحفظ…', 'Choose a file': 'اختار ملف', 'Saved': 'اتحفظ', 'Search the catalogue': 'دوّر في الكتالوج', 'changed': 'متغيرة', 'Appliance': 'جهاز', 'Accessory': 'إكسسوار', 'Decor': 'ديكور',
+  'New in the library: {x}': 'اتضاف جديد للمكتبة: {x}', 'YOMAS library': 'مكتبة YOMAS', 'Model file (.glb, or .obj with .mtl and pictures)': 'ملف الموديل (‎.glb، أو ‎.obj ومعاه ‎.mtl والصور)',
+  'Every company sees what is here. What a company uploads itself stays for that company only.': 'كل الشركات بتشوف اللي هنا. اللي الشركة بترفعه بنفسها بيفضل ليها هي بس.',
+  'The server table for the library is missing: run supabase_library.sql in Supabase.': 'جدول المكتبة مش موجود على السيرفر: شغّل ملف supabase_library.sql في Supabase.',
+  '{n} marble': '{n} رخام', '{n} materials': '{n} خامة', '{n} models': '{n} موديل', '{n} new pictures': '{n} صورة جديدة',
+});
+const platErr = e => { const m = String((e && e.message) || e); return /platform_items/.test(m) && /exist|schema cache|relation/i.test(m) ? t('The server table for the library is missing: run supabase_library.sql in Supabase.') : m; };
+
+// ---------- keep a copy on this device (works without internet too)
+function platLoadCache() { try { const a = JSON.parse(localStorage.getItem('kds.cloud.items') || 'null'); if (Array.isArray(a)) { PLAT.items = a; PLAT.ok = true; } } catch (e) {} }
+function platSaveCache() { try { localStorage.setItem('kds.cloud.items', JSON.stringify(PLAT.items)); } catch (e) { console.warn('library cache: storage full'); } }
+async function platFetch() {
+  const r = await sb('platform_items?select=*&active=eq.true&order=sort.asc,created_at.asc');
+  PLAT.items = r || []; PLAT.ok = true; platSaveCache(); platApply(); return PLAT.items;
+}
+if (CLOUD.on) platLoadCache();
+
+// ---------- what the library adds to the program
+const platOf = k => PLAT.items.filter(x => x.kind === k);
+{ const base = allColors; allColors = function () {
+  let L = base.apply(this, arguments);
+  if (!PLAT.items.length) return L;
+  const ov = new Map(platOf('override').map(x => [x.code, x.data || {}]));
+  if (ov.size) L = L.map(x => { const o = ov.get(x.b + '|' + x.c); return o && o.img ? Object.assign({}, x, { img: o.img, hex: o.hex || x.hex, sz: o.sz || x.sz, hd: 1, plat: 1 }) : x; });
+  for (const x of platOf('marble')) { const d = x.data || {}; L.push({ ok: 1, u: '', b: 'Marble Stone Egypt', c: x.code || x.name, n: (x.grp ? x.grp + ' · ' : '') + (x.name || ''), hex: d.hex || '#d9d4cc', img: d.img, sz: d.sz || 1800, hd: 1, plat: 1 }); }
+  for (const x of platOf('color')) { const d = x.data || {}; L.push({ ok: 1, u: '', b: x.grp || 'YOMAS', c: x.code || x.name, n: x.name || '', hex: d.hex || '#cccccc', img: d.img, sz: d.sz || 600, plat: 1 }); }
+  return L;
+}; }
+// models: one entry each in the library; the model is copied into the project when it is used (so the project keeps it)
+function platModelDefs() {
+  for (const k of Object.keys(DEFS)) if (k.startsWith('pmdl_') && !App.doc?.models?.[DEFS[k].model]) delete DEFS[k];
+  const ids = [];
+  for (const x of platOf('model')) { const m = x.data && x.data.model; if (!m || !m.id) continue; const id = 'pmdl_' + m.id; ids.push(id);
+    DEFS[id] = { v: 1, cat: x.grp || m.cat || 'appliance', name: x.name || m.name, lib: 'model', model: m.id, plat: x.id, sym: 'cross', w: [20, 8000, m.w], d: [20, 8000, m.d], h: [20, 6000, m.h], elev: m.elev || 0, color: '#c9ccd0', params: {}, onTop: (x.grp || m.cat) === 'accessory' || undefined }; }
+  let g = CATALOG_GROUPS.find(x => x[0] === 'YOMAS library'); if (!g) { g = ['YOMAS library', []]; CATALOG_GROUPS.unshift(g); }
+  g[1].splice(0, g[1].length, ...ids);
+}
+{ const base = registerModels; registerModels = function (doc) {
+  const r = base.apply(this, arguments);
+  try { // projects that already use a library model keep it even if it leaves the library
+    for (const m of Object.values((doc && doc.models) || {})) if (m.plat) { const id = 'pmdl_' + m.id; if (!DEFS[id]) DEFS[id] = { v: 1, cat: m.cat || 'appliance', name: m.name, lib: 'model', model: m.id, sym: 'cross', w: [20, 8000, m.w], d: [20, 8000, m.d], h: [20, 6000, m.h], elev: m.elev || 0, color: '#c9ccd0', params: {} }; }
+    const g = CATALOG_GROUPS.find(x => x[0] === 'My 3D models'); if (g && doc && doc.models) g[1] = g[1].filter(id => !(doc.models[id.slice(4)] || {}).plat);
+    platModelDefs();
+  } catch (e) {}
+  return r;
+}; }
+{ const base = addItem; addItem = function (defId) {
+  try { const D = DEFS[defId]; if (D && D.plat && D.model && App.doc) { const x = platOf('model').find(i => i.id === D.plat), m = x && x.data && x.data.model;
+    if (m && !(App.doc.models || {})[m.id]) { App.doc.models = App.doc.models || {}; App.doc.models[m.id] = Object.assign(JSON.parse(JSON.stringify(m)), { plat: 1, name: x.name || m.name }); } } } catch (e) {}
+  return base.apply(this, arguments);
+}; }
+function platApply() { try { platModelDefs(); } catch (e) {} try { if (App.doc) { renderAll(); } } catch (e) {} }
+
+// ---------- after the company opens: the newest library, and a note to the admin about what is new
+{ const base = cloudOpen; cloudOpen = function () {
+  const r = base.apply(this, arguments);
+  if (CLOUD.on && CLOUD.s) setTimeout(async () => {
+    const before = new Set(PLAT.items.map(x => x.id + x.updated_at));
+    try { await platFetch(); } catch (e) { return; }
+    try { platNotice(); } catch (e) {}
+    void before;
+  }, 1500);
+  return r;
+}; }
+function platNotice() {
+  const c = CLOUD.ctx; if (!c || !(c.role === 'admin')) return;
+  const key = 'kds.cloud.libseen.' + c.cid; let seen = null; try { seen = localStorage.getItem(key); } catch (e) {}
+  const newest = PLAT.items.reduce((m, x) => x.created_at > m ? x.created_at : m, '');
+  if (!seen) { try { localStorage.setItem(key, newest || new Date().toISOString()); } catch (e) {} return; }
+  const fresh = PLAT.items.filter(x => x.created_at > seen); if (!fresh.length) return;
+  const n = k => fresh.filter(x => x.kind === k).length, parts = [];
+  if (n('marble')) parts.push(t('{n} marble', { n: n('marble') })); if (n('color')) parts.push(t('{n} materials', { n: n('color') }));
+  if (n('model')) parts.push(t('{n} models', { n: n('model') })); if (n('override')) parts.push(t('{n} new pictures', { n: n('override') }));
+  $$('#libnote').forEach(x => x.remove());
+  const bar = h('div', { id: 'libnote', class: 'libnote' }, h('span', null, '✨ ' + t('New in the library: {x}', { x: parts.join('، ') })),
+    h('button', { type: 'button', class: 'libx', title: t('Close'), onclick: () => { try { localStorage.setItem(key, newest); } catch (e) {} bar.remove(); } }, '✕'));
+  document.body.append(bar);
+}
+
+// ---------- the super admin's page: the library section
+function platPickImage(max) { return new Promise(res => { const inp = h('input', { type: 'file', accept: 'image/*', style: 'display:none' }); inp.addEventListener('change', async () => { const f = inp.files && inp.files[0]; inp.remove(); if (!f) return res(null); try { res(await imgToData(f, max || 1600)); } catch (e) { toast(t('The photo could not be read.')); res(null); } }); document.body.append(inp); inp.click(); }); }
+async function platAvgHex(url) { try { const im = await new Promise((r, j) => { const i = new Image(); i.onload = () => r(i); i.onerror = j; i.src = url; }); const c = document.createElement('canvas'); c.width = c.height = 8; const g = c.getContext('2d'); g.drawImage(im, 0, 0, 8, 8); const d = g.getImageData(0, 0, 8, 8).data; let r = 0, gg = 0, b = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; } const n = d.length / 4; return rgb2hex([r / n, gg / n, b / n]); } catch (e) { return '#cccccc'; } }
+function platLibrarySection() {
+  const sec = h('section', { class: 'cgcard platlib' });
+  let tab = PLAT.tab || 'marble', q = '';
+  const body = h('div', { class: 'plbody' });
+  const tabs = h('div', { class: 'pltabs' });
+  const drawTabs = () => { tabs.textContent = ''; for (const [k, l] of PLAT_KINDS) tabs.append(h('button', { type: 'button', class: 'chip' + (k === tab ? ' on' : ''), onclick: () => { tab = PLAT.tab = k; drawTabs(); draw(); } }, t(l) + (k !== 'override' ? ` (${platOf(k).length})` : ''))); };
+  const ins = async row => { toast(t('Saving…')); await sb('platform_items', { method: 'POST', prefer: 'return=minimal', body: row }); await platFetch(); toast(t('Saved')); draw(); drawTabs(); };
+  const patch = async (id, b) => { await sb('platform_items?id=eq.' + id, { method: 'PATCH', prefer: 'return=minimal', body: Object.assign({ updated_at: new Date().toISOString() }, b) }); };
+  const del = async x => { if (!await ask(t('Delete'), t('Delete “{n}” for every company?', { n: x.name || x.code }), [{ label: t('Delete'), value: 1, danger: true }, { label: t('Cancel'), value: 0 }])) return; try { await sb('platform_items?id=eq.' + x.id, { method: 'DELETE', prefer: 'return=minimal' }); await platFetch(); draw(); drawTabs(); } catch (e) { toast(platErr(e)); } };
+  const move = async (list, i, d) => { const a = list[i], b = list[i + d]; if (!a || !b) return; try { const sa = a.sort || i, sb2 = b.sort || i + d; await patch(a.id, { sort: sb2 === sa ? sa + d : sb2 }); await patch(b.id, { sort: sa }); await platFetch(); draw(); } catch (e) { toast(platErr(e)); } };
+  const replaceImg = async x => { const u = await platPickImage(x.kind === 'color' ? 1024 : 1800); if (!u) return; try { await patch(x.id, { data: Object.assign({}, x.data, { img: u, hex: await platAvgHex(u) }) }); await platFetch(); draw(); toast(t('Saved')); } catch (e) { toast(platErr(e)); } };
+  const thumb = x => { const d = x.data || {}; return x.kind === 'model' ? h('i', { class: 'plth model' }, '🧊') : h('i', { class: 'plth', style: d.img ? `background:${d.hex || '#ccc'} url(${d.img}) center/cover` : `background:${d.hex || '#ccc'}` }); };
+  const listOf = k => {
+    const L = platOf(k); if (!L.length) return h('p', { class: 'cgsub' }, t('Nothing added yet.'));
+    return h('div', { class: 'pllist' }, L.map((x, i) => h('div', { class: 'plrow' }, thumb(x),
+      h('span', { class: 'plnm' }, h('b', null, x.name || x.code || '—'), h('small', null, [x.grp ? t(x.grp) : '', x.code && x.code !== x.name ? x.code : ''].filter(Boolean).join(' · '))),
+      h('span', { class: 'plbtn' },
+        h('button', { type: 'button', class: 'small', title: t('Move up'), disabled: i === 0 || null, onclick: () => move(L, i, -1) }, '↑'),
+        h('button', { type: 'button', class: 'small', title: t('Move down'), disabled: i === L.length - 1 || null, onclick: () => move(L, i, 1) }, '↓'),
+        k !== 'model' ? h('button', { type: 'button', class: 'small', onclick: () => replaceImg(x) }, '🔄 ' + t('Replace the picture')) : null,
+        h('button', { type: 'button', class: 'small danger', onclick: () => del(x) }, '🗑')))));
+  };
+  const nextSort = k => platOf(k).reduce((m, x) => Math.max(m, x.sort || 0), 0) + 1;
+  const draw = () => {
+    body.textContent = '';
+    if (tab === 'marble') {
+      let img = null; const nm = h('input', { placeholder: t('Name') }), code = h('input', { placeholder: t('Code'), class: 'plcode' }), grp = h('select', null, PLAT_GROUPS.map(([k, l]) => h('option', { value: k }, t(l))));
+      const prev = h('i', { class: 'plth' });
+      body.append(h('div', { class: 'pladd' }, h('button', { type: 'button', onclick: async () => { img = await platPickImage(1800); if (img) prev.style.background = `url(${img}) center/cover`; } }, '🖼 ' + t('Picture')), prev, nm, code, grp,
+        h('button', { type: 'button', class: 'primary', onclick: async () => { if (!img) return toast(t('Choose the picture first')); if (!nm.value.trim()) return toast(t('Type the name first'));
+          try { await ins({ kind: 'marble', name: nm.value.trim(), code: code.value.trim() || null, grp: grp.value, sort: nextSort('marble'), data: { img, hex: await platAvgHex(img), sz: 1800 } }); } catch (e) { toast(platErr(e)); } } }, '+ ' + t('Add'))), listOf('marble'));
+    } else if (tab === 'color') {
+      let img = null; const nm = h('input', { placeholder: t('Name') }), code = h('input', { placeholder: t('Code'), class: 'plcode' }), br = h('input', { placeholder: t('Brand'), class: 'plcode', value: 'YOMAS' }), col = h('input', { type: 'color', value: '#d9cfbf' });
+      const prev = h('i', { class: 'plth' });
+      body.append(h('div', { class: 'pladd' }, h('button', { type: 'button', onclick: async () => { img = await platPickImage(1024); if (img) prev.style.background = `url(${img}) center/cover`; } }, '🖼 ' + t('Picture')), prev, col, nm, code, br,
+        h('button', { type: 'button', class: 'primary', onclick: async () => { if (!nm.value.trim()) return toast(t('Type the name first'));
+          try { await ins({ kind: 'color', name: nm.value.trim(), code: code.value.trim() || nm.value.trim(), grp: br.value.trim() || 'YOMAS', sort: nextSort('color'), data: { img: img || null, hex: img ? await platAvgHex(img) : col.value, sz: 600 } }); } catch (e) { toast(platErr(e)); } } }, '+ ' + t('Add'))), listOf('color'));
+    } else if (tab === 'model') {
+      let files = null; const nm = h('input', { placeholder: t('Name') }), cat = h('select', null, [['appliance', 'Appliance'], ['accessory', 'Accessory'], ['decor', 'Decor']].map(([k, l]) => h('option', { value: k }, t(l))));
+      const fl = h('small', { class: 'note' }, t('Model file (.glb, or .obj with .mtl and pictures)'));
+      const inp = h('input', { type: 'file', multiple: true, accept: '.glb,.gltf,.obj,.mtl,.bin,image/*', style: 'display:none' });
+      inp.addEventListener('change', () => { files = [...inp.files]; fl.textContent = files.map(f => f.name).join(', '); if (!nm.value) nm.value = (files.find(f => /\.(glb|gltf|obj)$/i.test(f.name)) || files[0]).name.replace(/\.[^.]+$/, ''); });
+      body.append(h('div', { class: 'pladd' }, h('button', { type: 'button', onclick: () => inp.click() }, '🧊 ' + t('Choose a file')), inp, nm, cat,
+        h('button', { type: 'button', class: 'primary', onclick: async () => { if (!files || !files.length) return toast(t('Choose the model file first'));
+          try { toast(t('Saving…')); const m = await importModelFiles(files); m.cat = cat.value === 'decor' ? 'accessory' : cat.value; m.name = nm.value.trim() || m.name;
+            await ins({ kind: 'model', name: m.name, grp: m.cat, sort: nextSort('model'), data: { model: m } }); } catch (e) { toast(platErr(e)); } } }, '+ ' + t('Add')), fl), listOf('model'));
+    } else {
+      // every catalogue item with a picture: replace its picture for all companies
+      const srch = h('input', { type: 'search', placeholder: t('Search the catalogue'), value: q }); const grid = h('div', { class: 'plgrid' });
+      const ov = new Map(platOf('override').map(x => [x.code, x]));
+      const fill = () => { grid.textContent = ''; const f = q.trim().toLowerCase();
+        const L = allColors().filter(x => !x.plat || ov.has(x.b + '|' + x.c)).filter(x => x.img || ov.has(x.b + '|' + x.c)).filter(x => !f || (x.b + ' ' + x.c + ' ' + x.n).toLowerCase().includes(f)).slice(0, 120);
+        for (const x of L) { const key = x.b + '|' + x.c, o = ov.get(key);
+          grid.append(h('div', { class: 'pltile' + (o ? ' on' : '') }, h('i', { style: `background:${x.hex} url(${x.img}) center/cover` }), h('b', null, `${x.b} ${x.c}`), h('small', null, o ? '● ' + t('changed') : t(String(x.n || ''))),
+            h('span', { class: 'plbtn' }, h('button', { type: 'button', class: 'small', onclick: async () => { const u = await platPickImage(1800); if (!u) return;
+              try { const hex = await platAvgHex(u); if (o) await patch(o.id, { data: { img: u, hex } }); else await sb('platform_items', { method: 'POST', prefer: 'return=minimal', body: { kind: 'override', code: key, name: `${x.b} ${x.c}`, data: { img: u, hex } } }); await platFetch(); draw(); toast(t('Saved')); } catch (e) { toast(platErr(e)); } } }, '🔄 ' + t('Replace the picture')),
+              o ? h('button', { type: 'button', class: 'small linkbtn', onclick: async () => { try { await sb('platform_items?id=eq.' + o.id, { method: 'DELETE', prefer: 'return=minimal' }); await platFetch(); draw(); } catch (e) { toast(platErr(e)); } } }, '↺ ' + t('Back to the original')) : null))); } };
+      srch.addEventListener('input', () => { q = srch.value; fill(); });
+      body.append(srch, grid); fill();
+    }
+  };
+  sec.append(h('h3', null, '📚 ' + t('Shared library (all companies)')), h('p', { class: 'cgsub' }, t('Every company sees what is here. What a company uploads itself stays for that company only.')), tabs, body);
+  drawTabs(); draw();
+  return sec;
+}
+{ const base = gateSuper; gateSuper = async function () {
+  const r = await base.apply(this, arguments);
+  try {
+    const box = document.querySelector('#cloudgate .cgbox'); if (!box || box.querySelector('.platlib')) return r;
+    const hold = h('section', { class: 'cgcard platlib' }, h('p', { class: 'cgsub' }, t('Loading…')));
+    const out = [...box.querySelectorAll(':scope > .linkbtn')].pop(); out ? out.before(hold) : box.append(hold);
+    try { await platFetch(); hold.replaceWith(platLibrarySection()); } catch (e) { hold.textContent = ''; hold.append(h('h3', null, '📚 ' + t('Shared library (all companies)')), gateMsg(platErr(e), 'bad')); }
+  } catch (e) { console.warn(e); }
+  return r;
+}; }
 
 </script>
 </body>
