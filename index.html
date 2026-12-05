@@ -1303,6 +1303,20 @@ html[data-theme=dark] #u2card button{background:#2a3038}
 .lcoform{display:flex;flex-direction:column;gap:10px;padding:16px;border:2px solid var(--accent);border-radius:14px;background:var(--panel)}
 .lcoform label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
 .lcologo{display:flex;align-items:center;gap:10px}.lcoprev{max-height:56px;max-width:140px;object-fit:contain;background:#000;border-radius:6px;padding:4px}
+
+/* server sync badge */
+#top .syncbadge{background:transparent;border:1px solid rgba(255,255,255,.2);color:#cfe9e4;border-radius:8px;padding:4px 8px;font-size:12px;cursor:pointer;white-space:nowrap}
+#top .syncbadge.push{color:#fcd34d}#top .syncbadge.err{color:#fca5a5;border-color:#fca5a5}
+
+/* sign-in page: centred box, the logo bigger with the studio name under it */
+#cloudgate{align-items:flex-start}
+#cloudgate .cgbox{margin:auto}
+.cgbrand.cgcol2{flex-direction:column;align-items:center;gap:6px;text-align:center;padding:6px 0 4px}
+.cgbrand.cgcol2 img.yomas{height:auto;width:min(340px,80%);max-width:none}
+.cgbrand.cgcol2 img:not(.yomas){width:96px;height:96px}
+.cgstudio{margin:0;font-size:19px;font-weight:600;color:#33414d;letter-spacing:.02em}
+#top .cgacct{background:transparent;border:1px solid rgba(255,255,255,.22);color:#fff;cursor:pointer}
+#top .cgacct:hover{background:rgba(255,255,255,.1)}
 </style>
 </head>
 <body>
@@ -17402,7 +17416,7 @@ function cloudEnter(company, role) {
 // ---- the page before the program: sign in, the super admin panel, or the company to work in
 const GATE_LOGO = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0f766e"/><rect x="12" y="30" width="40" height="22" rx="2" fill="none" stroke="#fff" stroke-width="3"/><path d="M12 30h40M32 30v22M22 40h4M38 40h4M16 20h32" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>');
 function gateEl() { let g = $('#cloudgate'); if (!g) { g = h('div', { id: 'cloudgate' }); document.body.append(g); } return g; }
-function gateBrand() { const p = CLOUD.platform || {}; return h('div', { class: 'cgbrand' }, h('img', { src: p.logo || YOMAS_LOGO, alt: '', class: p.logo ? '' : 'yomas' }), h('h1', null, p.name || t('Kitchen Design Studio'))); }
+function gateBrand() { const p = CLOUD.platform || {}; return p.logo ? h('div', { class: 'cgbrand cgcol2' }, h('img', { src: p.logo, alt: '' }), h('h1', null, p.name || t('Kitchen design studio'))) : h('div', { class: 'cgbrand cgcol2' }, h('img', { src: YOMAS_LOGO, alt: 'YOMAS TECH', class: 'yomas' }), h('p', { class: 'cgstudio' }, t('Kitchen design studio'))); }
 function gateLang() { return h('button', { class: 'small cglang', onclick: () => { LS.set('kds.lang', App.lang === 'ar' ? 'en' : 'ar'); location.reload(); } }, App.lang === 'ar' ? 'English' : 'عربي'); }
 function gateShow(...kids) { const g = gateEl(); g.textContent = ''; g.append(h('div', { class: 'cgbox' }, gateLang(), gateBrand(), ...kids)); document.body.classList.add('gated'); }
 function gateMsg(txt, cls) { return h('p', { class: 'cgmsg ' + (cls || '') }, txt); }
@@ -17573,8 +17587,8 @@ async function cloudCompanyPanel() {
 { const base = renderTop; if (typeof base === 'function') renderTop = function () {
   const r = base.apply(this, arguments);
   try { if (CLOUD.on && CLOUD.ctx) { const top = $('#top'); if (top && !top.querySelector('.cgacct')) { const c = CLOUD.ctx;
-      const b = h('button', { class: 'cgacct', title: t('Account and company'), onclick: cloudMenu }, h('img', { src: coLogo(c.logo) || GATE_LOGO, alt: '' }), h('span', null, c.name));
-      const brand = top.querySelector('.brand'); brand ? brand.replaceWith(b) : top.prepend(b); } } } catch (e) { console.warn(e); }
+      const b = h('button', { class: 'cgacct', title: t('Account and company'), onclick: cloudMenu }, h('span', null, c.name), h('b', null, ' ▾'));
+      const brand = top.querySelector('.brand'); brand ? brand.after(b) : top.prepend(b); } } } catch (e) { console.warn(e); }
   return r;
 }; }
 // the gate runs before the program starts
@@ -17592,7 +17606,7 @@ if (/[?&]cloud(=|&|$)/.test(location.search) && !(typeof KDS_VIEWER !== 'undefin
       h('button', { onclick: () => { localStorage.removeItem('kds.cloud.cfg'); location.href = location.pathname; } }, t('Remove')), h('button', { onclick: () => ov.remove() }, t('Close')))));
   document.body.append(ov);
 }, 800);
-addAR({ 'Sign in to continue': 'سجّل الدخول عشان تكمّل', 'Sign in with Google': 'الدخول بحساب جوجل', 'or': 'أو', 'Your e-mail': 'إيميلك', 'Send a sign-in link': 'ابعت لينك الدخول', 'Write a correct e-mail.': 'اكتب إيميل صحيح.', 'Sending…': 'بيتبعت…',
+addAR({ 'Kitchen design studio': 'استوديو تصميم المطابخ', 'Sign in to continue': 'سجّل الدخول عشان تكمّل', 'Sign in with Google': 'الدخول بحساب جوجل', 'or': 'أو', 'Your e-mail': 'إيميلك', 'Send a sign-in link': 'ابعت لينك الدخول', 'Write a correct e-mail.': 'اكتب إيميل صحيح.', 'Sending…': 'بيتبعت…',
   'A sign-in link was sent to {e}. Open it on this device.': 'اتبعت لينك دخول على {e}. افتحه على نفس الجهاز ده.', '{e} is not added to any company.': '{e} مش متضاف في أي شركة.',
   'Ask your company admin to add this e-mail, then sign in again.': 'اطلب من أدمن شركتك يضيف الإيميل ده، وبعدين ادخل تاني.', 'Sign out': 'تسجيل الخروج', 'Choose the company': 'اختار الشركة', 'Admin': 'أدمن', 'Staff': 'موظف',
   'Super admin panel': 'لوحة السوبر أدمن', 'Super admin': 'سوبر أدمن', 'Loading…': 'بيحمّل…', 'Your program': 'البرنامج بتاعك', 'Program name': 'اسم البرنامج', 'Change the logo': 'غيّر اللوجو', 'Save': 'حفظ', 'Saved': 'اتحفظ',
@@ -21317,6 +21331,14 @@ function u2Top() {
     for (const el of gear) { if (!el.isConnected) continue; const s = (el.textContent || '').trim();
       pop.append(u2proxy(el, el.id === 'themebtn' ? (s === '☀' ? '☀ ' + t('Light') : '☾ ' + t('Dark')) : s)); }
     if (!CLOUD.on && typeof lcoChange === 'function') pop.append(h('button', { type: 'button', class: 'u2item', onclick: lcoChange }, '🏢 ' + t('Change company')));
+    if (CLOUD.on && CLOUD.ctx) {
+      const me = CLOUD.me || {}, c = CLOUD.ctx, leave = () => { try { localStorage.removeItem('kds.cloud.ctx'); } catch (e) {} location.reload(); };
+      pop.append(h('div', { class: 'v3dh' }, c.name || ''));
+      pop.append(h('button', { type: 'button', class: 'u2item', onclick: cloudMenu }, '🏢 ' + t('Account and company')));
+      if (me.superAdmin || c.role === 'super') pop.append(h('button', { type: 'button', class: 'u2item', onclick: leave }, '★ ' + t('Super admin panel')));
+      else if (me.memberships && me.memberships.length > 1) pop.append(h('button', { type: 'button', class: 'u2item', onclick: leave }, '⇄ ' + t('Switch company')));
+      pop.append(h('button', { type: 'button', class: 'u2item', onclick: cloudSignOut }, '⎋ ' + t('Sign out')));
+    }
     pop.append(h('hr'), h('button', { type: 'button', class: 'u2item', onclick: () => { LS.set('kds.ui2', 'off'); ui2Off(); toast(t('The page has the old look again. ⚙ ▾ brings the new one back.')); } }, '↺ ' + t('Old page look')));
   }, 'u2gear');
   g.title = t('Settings and language');
@@ -21465,6 +21487,172 @@ function ui2Off() {
   .observe(document.body, { childList: true, subtree: true }); }
 // the "new look" can be turned back on from the old ⋮ / header: a small button in the old top bar
 { const base = renderTop; renderTop = function () { const r = base.apply(this, arguments); try { if (!ui2On()) { const top = $('#top'); if (top && !top.querySelector('.u2back')) { const ts = $('#themebtn'); const b = h('button', { type: 'button', class: 'lang u2back', title: t('New page look'), onclick: () => { LS.set('kds.ui2', 'on'); renderAll(); u2Relayout(); } }, '✨ ' + t('New page look')); ts ? ts.after(b) : top.append(b); } } } catch (e) {} return r; }; }
+
+// ---- online: the company's projects, clients, settings, stock… are kept on the server and shared by all its devices.
+// Every save here is sent to the server a moment later; every device fetches the changes when it opens, every 30 s and when it comes back to the window.
+// The data stays in this browser too, so the program keeps working without internet and sends what is waiting when the line comes back.
+const SYNC = { q: new Map(), timer: 0, busy: false, poll: 0, state: 'idle', err: '', last: 0, ready: false };
+const SYNC_SKIP = /^kds\.(draft|current|user|users|lastBackup|cloud\.|local\.|ui2$)/;
+const syncOn = () => CLOUD.on && !!CLOUD.ctx && !!CLOUD.s;
+const syncable = k => typeof k === 'string' && k.startsWith('kds.') && !CLOUD_GLOBAL.test(k) && !SYNC_SKIP.test(k);
+const syncPullKey = () => 'kds.cloud.pull.' + (CLOUD.ctx ? CLOUD.ctx.cid : '');
+const syncQKey = () => 'kds.cloud.q.' + (CLOUD.ctx ? CLOUD.ctx.cid : '');
+addAR({
+  'Synced with the server': 'متزامن مع السيرفر', 'Sending changes…': 'بيبعت التغييرات…', 'Not sent yet: no connection. It is sent when the internet is back.': 'لسه مااتبعتش: مافيش اتصال. هيتبعت لما النت يرجع.',
+  'Syncing the company data…': 'بيزامن بيانات الشركة…', 'This project was changed on another device.': 'المشروع ده اتعدل من جهاز تاني.', 'Open the new version': 'افتح النسخة الجديدة',
+  'Sync now': 'زامن دلوقتي', 'Server': 'السيرفر', 'Changes waiting to be sent: {n}': 'تغييرات مستنية تتبعت: {n}', 'Last sync': 'آخر مزامنة',
+  'The server table for the projects is missing: run supabase_sync.sql in Supabase.': 'جدول المشاريع مش موجود على السيرفر: شغّل ملف supabase_sync.sql في Supabase.',
+});
+// the waiting list survives a closed tab
+function syncSaveQ() { try { localStorage.setItem(syncQKey(), JSON.stringify([...SYNC.q.keys()])); } catch (e) {} }
+function syncLoadQ() { try { const a = JSON.parse(localStorage.getItem(syncQKey()) || '[]'); for (const k of a) SYNC.q.set(k, 1); } catch (e) {} }
+function syncQueue(k) { if (!syncOn() || !syncable(k)) return; SYNC.q.set(k, 1); syncSaveQ(); clearTimeout(SYNC.timer); SYNC.timer = setTimeout(syncPush, 1500); syncBadge(); }
+{ const s = LS.set, d = LS.del;
+  LS.set = function (k, v) { const r = s.call(LS, k, v); if (r) syncQueue(k); return r; };
+  LS.del = function (k) { const r = d.call(LS, k); syncQueue(k); return r; }; }
+
+async function syncPush() {
+  if (!syncOn() || SYNC.busy || !SYNC.q.size) return;
+  SYNC.busy = true; SYNC.state = 'push'; syncBadge();
+  const keys = [...SYNC.q.keys()];
+  try {
+    // in groups, so one big project does not hold back the others
+    let group = [], size = 0;
+    const send = async () => { if (!group.length) return; await sb('company_data?on_conflict=company_id,k', { method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal', body: group }); for (const g of group) SYNC.q.delete(g.k); syncSaveQ(); group = []; size = 0; };
+    for (const k of keys) {
+      const raw = localStorage.getItem(cloudKey(k));
+      const row = { company_id: CLOUD.ctx.cid, k, v: raw, deleted: raw == null };
+      group.push(row); size += raw ? raw.length : 0;
+      if (size > 3e6 || group.length >= 40) await send();
+    }
+    await send();
+    SYNC.state = 'ok'; SYNC.err = ''; SYNC.last = Date.now();
+  } catch (e) { SYNC.state = 'err'; SYNC.err = String(e.message || e); if (/company_data/.test(SYNC.err) && /exist|schema cache/i.test(SYNC.err)) SYNC.err = t('The server table for the projects is missing: run supabase_sync.sql in Supabase.'); }
+  SYNC.busy = false; syncBadge();
+  if (SYNC.q.size && SYNC.state !== 'err') { clearTimeout(SYNC.timer); SYNC.timer = setTimeout(syncPush, 800); }
+}
+
+// lists that two devices may change at the same time are joined, not replaced
+function syncMergeList(k, localRaw, remoteRaw) {
+  try {
+    const L = JSON.parse(localRaw || '[]'), R = JSON.parse(remoteRaw || '[]'); if (!Array.isArray(L) || !Array.isArray(R)) return null;
+    const by = new Map(); for (const x of R) if (x && x.id) by.set(x.id, x);
+    for (const x of L) { if (!x || !x.id) continue; const y = by.get(x.id); if (!y || String(x.modified || x.updated || '') >= String(y.modified || y.updated || '')) by.set(x.id, x); }
+    let out = [...by.values()];
+    if (k === 'kds.index') out = out.filter(x => localStorage.getItem(cloudKey('kds.p.' + x.id)) != null).sort((a, b) => String(b.modified || '').localeCompare(String(a.modified || '')));
+    return JSON.stringify(out);
+  } catch (e) { return null; }
+}
+
+// fetch what changed on the server since last time
+async function syncPull(full) {
+  if (!syncOn()) return 0;
+  let since = null; try { since = full ? null : localStorage.getItem(syncPullKey()); } catch (e) {}
+  // a little overlap: a change saved at the same moment is not missed
+  const q = 'company_data?select=k,v,deleted,updated_at&company_id=eq.' + CLOUD.ctx.cid + (since ? '&updated_at=gt.' + encodeURIComponent(new Date(Date.parse(since) - 30000).toISOString()) : '') + '&order=updated_at.asc';
+  const rows = await sb(q) || [];
+  let changed = 0, curChanged = false, max = since;
+  const cur = App.doc && App.doc.id ? 'kds.p.' + App.doc.id : '';
+  for (const r of rows) {
+    if (!max || r.updated_at > max) max = r.updated_at;
+    if (!syncable(r.k)) continue;
+    const lk = cloudKey(r.k), here = localStorage.getItem(lk);
+    if (SYNC.q.has(r.k)) { // changed here too, not sent yet
+      if ((r.k === 'kds.index' || r.k === 'kds.clients') && !r.deleted) { const m = syncMergeList(r.k, here, r.v); if (m != null && m !== here) { try { localStorage.setItem(lk, m); changed++; } catch (e) {} } }
+      continue; // this device's version is sent next and wins
+    }
+    if (r.deleted) { if (here != null) { localStorage.removeItem(lk); changed++; } continue; }
+    if (r.v !== here) { try { localStorage.setItem(lk, r.v); changed++; if (r.k === cur) curChanged = true; } catch (e) { console.warn('sync: storage full', e); } }
+  }
+  if (max) try { localStorage.setItem(syncPullKey(), max); } catch (e) {}
+  // the first time: what this device has and the server does not is sent up
+  if (full || !since) {
+    const on = new Set(rows.map(r => r.k)), pre = CLOUD.ns;
+    for (let i = 0; i < localStorage.length; i++) { const raw = localStorage.key(i); if (!raw || !raw.startsWith(pre)) continue; const k = 'kds.' + raw.slice(pre.length); if (syncable(k) && !on.has(k)) SYNC.q.set(k, 1); }
+    syncSaveQ();
+  }
+  SYNC.last = Date.now();
+  if (changed && SYNC.ready) syncRefreshUI(curChanged);
+  return changed;
+}
+function syncRefreshUI(curChanged) {
+  try { if (curChanged && App.doc) {
+    if (!App.dirty) { const d = LS.get('kds.p.' + App.doc.id, null); if (d) { openDoc(migrateDoc(d)); } }
+    else toastAct(t('This project was changed on another device.'), t('Open the new version'), () => { const d = LS.get('kds.p.' + App.doc.id, null); if (d) { App.dirty = false; openDoc(migrateDoc(d)); renderAll(); } });
+  } } catch (e) {}
+  try { if (!['design'].includes(App.tab)) renderAll(); else { renderTop(); } } catch (e) {}
+}
+async function syncNow(full) {
+  if (!syncOn()) return;
+  try { SYNC.state = SYNC.q.size ? 'push' : 'pull'; syncBadge(); await syncPull(full); await syncPush(); if (SYNC.state !== 'err') SYNC.state = 'ok'; }
+  catch (e) { SYNC.state = 'err'; SYNC.err = String(e.message || e); if (/company_data/.test(SYNC.err)) SYNC.err = t('The server table for the projects is missing: run supabase_sync.sql in Supabase.'); }
+  syncBadge();
+}
+
+// before the program opens a company: bring its data from the server (a few seconds at most; without internet it opens with what is here)
+{ const base = cloudOpen; cloudOpen = function (bootBase) {
+  const args = arguments;
+  if (!syncOn()) return base.apply(this, args);
+  syncLoadQ();
+  try { gateShow(h('p', { class: 'cgsub' }, t('Syncing the company data…'))); } catch (e) {}
+  let pushAll = false; try { pushAll = localStorage.getItem('kds.cloud.pushall.' + CLOUD.ctx.cid) === '1'; } catch (e) {}
+  const first = pushAll ? Promise.resolve().then(() => { // after a restore: this device's data goes up and wins
+    const pre = CLOUD.ns; for (let i = 0; i < localStorage.length; i++) { const raw = localStorage.key(i); if (raw && raw.startsWith(pre)) { const k = 'kds.' + raw.slice(pre.length); if (syncable(k)) SYNC.q.set(k, 1); } }
+    syncSaveQ(); localStorage.removeItem('kds.cloud.pushall.' + CLOUD.ctx.cid); return syncPush(); }) : syncPull(false);
+  const timeout = new Promise(res => setTimeout(res, 12000));
+  Promise.race([first.catch(e => { SYNC.state = 'err'; SYNC.err = String(e.message || e); }), timeout]).then(() => {
+    base.apply(this, args); SYNC.ready = true;
+    setTimeout(() => syncNow(false), 400);
+    clearInterval(SYNC.poll); SYNC.poll = setInterval(() => { if (document.visibilityState === 'visible') syncNow(false); }, 30000);
+  });
+}; }
+window.addEventListener('focus', () => { if (SYNC.ready) syncNow(false); });
+window.addEventListener('online', () => { if (SYNC.ready) syncNow(false); });
+window.addEventListener('beforeunload', () => { if (SYNC.q.size) syncPush(); });
+
+// the small cloud in the top bar: ✓ synced · ⟳ sending · ⚠ not sent
+function syncBadge() {
+  if (!CLOUD.on || !CLOUD.ctx) return;
+  const top = $('#top'); if (!top) return;
+  let b = $('#syncbadge');
+  if (!b) { b = h('button', { id: 'syncbadge', type: 'button', class: 'syncbadge', onclick: syncInfo }); const ss = $('#savestate'); ss ? ss.after(b) : top.append(b); }
+  const n = SYNC.q.size, st = SYNC.state === 'err' ? 'err' : (SYNC.busy || n) ? 'push' : 'ok';
+  b.className = 'syncbadge ' + st;
+  b.textContent = st === 'err' ? '☁ ⚠' : st === 'push' ? '☁ ⟳' : '☁ ✓';
+  b.title = st === 'err' ? (SYNC.err && !/fetch|network/i.test(SYNC.err) ? SYNC.err : t('Not sent yet: no connection. It is sent when the internet is back.')) : st === 'push' ? t('Sending changes…') : t('Synced with the server');
+}
+function syncInfo() {
+  const n = SYNC.q.size, last = SYNC.last ? new Date(SYNC.last).toLocaleTimeString() : '—';
+  ask(t('Server'), (SYNC.state === 'err' ? (SYNC.err || t('Not sent yet: no connection. It is sent when the internet is back.')) + ' · ' : '') + t('Changes waiting to be sent: {n}', { n }) + ' · ' + t('Last sync') + ': ' + last,
+    [{ label: t('Sync now'), value: 'go', primary: true }, { label: t('Close'), value: null }]).then(v => { if (v === 'go') syncNow(false); });
+}
+{ const base = renderTop; renderTop = function () { const r = base.apply(this, arguments); try { syncBadge(); } catch (e) {} return r; }; }
+
+// backups: inside a company, the backup has that company's data, and a restore goes into it (and up to the server)
+backupAll = (base => function () {
+  if (!CLOUD.ns) return base.apply(this, arguments);
+  const out = {}; let n = 0;
+  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(CLOUD.ns)) { out['kds.' + k.slice(CLOUD.ns.length)] = localStorage.getItem(k); n++; } } } catch (e) { toast(String(e.message || e)); return; }
+  const d = new Date(), pad = x => String(x).padStart(2, '0'), stamp = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '_' + pad(d.getHours()) + pad(d.getMinutes());
+  download('kitchen-backup-' + stamp + '.json', JSON.stringify({ app: 'acacia-kds-backup', v: 1, at: d.toISOString(), data: out }), 'application/json');
+  LS.set('kds.lastBackup', Date.now()); toast(t('Backup saved: {n} items', { n })); return n;
+})(backupAll);
+restoreBackup = (base => function (file) {
+  if (!CLOUD.ns) return base.apply(this, arguments);
+  const rd = new FileReader();
+  rd.onload = () => { let j; try { j = JSON.parse(rd.result); } catch (e) { j = null; }
+    if (!j || j.app !== 'acacia-kds-backup' || !j.data) { toast(t('This file is not a backup from this program')); return; }
+    if (!confirm(t('Restore all data from this file? Items with the same name in this browser are replaced.'))) return;
+    let n = 0;
+    for (const [k0, val] of Object.entries(j.data)) {
+      if (!k0.startsWith('kds.') || typeof val !== 'string') continue;
+      if (/^kds\.(c|l)\.[^.]+\./.test(k0) || CLOUD_GLOBAL.test(k0) || /^kds\.(cloud|local)\./.test(k0)) continue; // other companies, settings of the screen
+      try { localStorage.setItem(CLOUD.ns + k0.slice(4), val); n++; } catch (e) {}
+    }
+    try { if (CLOUD.ctx) localStorage.setItem('kds.cloud.pushall.' + CLOUD.ctx.cid, '1'); } catch (e) {}
+    toast(t('Restored {n} items. The page will reload.', { n })); setTimeout(() => location.reload(), 1200); };
+  rd.readAsText(file);
+})(restoreBackup);
 
 </script>
 </body>
