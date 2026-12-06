@@ -22923,6 +22923,20 @@ addAR({ 'Only chosen projects': 'مشاريع مختارة', 'Done': 'تمام' 
   } catch (e) {}
   return r; }; }
 
+// ---------- the start screen shows the projects as soon as they arrive from the server (it may open before the first sync ends)
+addAR({ 'Fetching your projects from the server…': 'بيجيب مشاريعك من السيرفر…' });
+function flowRefreshProjects() { try { if (document.querySelector('#flow') && FLOW.step === 'choose') renderFlow(); } catch (e) {} }
+{ const base = syncRefreshUI; syncRefreshUI = function () { const r = base.apply(this, arguments); flowRefreshProjects(); return r; }; }
+{ const base = syncNow; syncNow = async function () { const r = await base.apply(this, arguments); flowRefreshProjects(); return r; }; }
+{ const base = renderFlow; renderFlow = function () { const r = base.apply(this, arguments);
+  try { if (FLOW.step === 'choose' && CLOUD.on && CLOUD.ctx && !SYNC.last && !(LS.get('kds.index', []) || []).length) { const at = document.querySelector('#fopen'); if (at && !at.querySelector('.fetching')) at.prepend(h('p', { class: 'note fetching' }, '⟳ ' + t('Fetching your projects from the server…'))); } } catch (e) {}
+  return r; }; }
+// his rules changed: clear this device's copy BEFORE the first fetch, so the first fetch is a full one (nothing waiting to be sent)
+{ const base = cloudOpen; cloudOpen = function () {
+  try { permLoad(); if (syncOn() && permNeedsPurge()) { let q = []; try { q = JSON.parse(localStorage.getItem(syncQKey()) || '[]'); } catch (e) {} if (!q.length) permPurge(); } } catch (e) { console.warn(e); }
+  return base.apply(this, arguments);
+}; }
+
 // =====================================================================
 // The super admin's page: the companies first (each one opens its profile: details, users and their permissions, projects),
 // the shared library under them, the program's name and logo last. A 🏠 Home button on every page goes back to the main page.
