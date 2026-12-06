@@ -1386,7 +1386,7 @@ body.pm-nodelete #view-projects button.danger{display:none!important}
 body.pm-nocatalog #catalog,body.pm-nocatalog #mobilebar .u2mb:first-child{display:none!important}
 body.pm-no3d #pane3d,body.pm-no3d #dock3d{display:none!important}
 body.pm-norender .vidbtn,body.pm-norender #tools3d .primary{display:none!important}
-body.pm-nonew #view-projects .vhead button.primary,body.pm-nonew #flow .fbig.primary{display:none!important}
+body.pm-nonew #view-projects .vhead button.primary{display:none!important}
 .pmpick{max-height:180px;overflow:auto}
 .pmextra{display:grid;gap:8px;margin:8px 0 12px;padding-bottom:10px;border-bottom:1px solid var(--line,#ddd)}.pmx .pmseg{margin:6px 0;display:flex;flex-wrap:wrap}
 .cgbox.cgwide{width:min(1120px,100%)}
@@ -22757,7 +22757,7 @@ function permExtra(P, m) {
   if (m && m.company_id) permIndexOf(m.company_id).then(x => { if (x) { idx = x; drawPj(); } }).catch(() => {});
   const pj = h('div', { class: 'pmrow pmx' }); const drawPj = () => { pj.textContent = '';
     pj.append(h('b', null, '📁 ' + t('Projects he sees')), h('div', { class: 'seg fin pmseg' }, [['all', 'Every project'], ['own', 'Only his own'], ['pick', 'Chosen projects']].map(([k, l]) => h('button', { type: 'button', class: P.projects.mode === k ? 'on' : '', onclick: () => { P.projects.mode = k; drawPj(); } }, t(l)))));
-    pj.append(h('div', { class: 'pmsub' }, h('label', null, tick(sub('projects', 'new'), setSub('projects', 'new')), h('span', null, t('He can make a new project')))));
+    pj.append(h('div', { class: 'pmsub' }, h('label', null, tick(sub('projects', 'new'), setSub('projects', 'new')), h('span', null, t('He can make a new project'))), h('label', null, tick(sub('projects', 'free'), setSub('projects', 'free')), h('span', null, t('He can use Free Draw')))));
     if (P.projects.mode === 'pick') pj.append(idx == null ? h('small', { class: 'note' }, t('Loading…')) : idx.length ? h('div', { class: 'pmsub pmpick' }, idx.map(x => h('label', null, tick((P.projects.ids || []).includes(x.id), v => { P.projects.ids = (P.projects.ids || []).filter(i => i !== x.id); if (v) P.projects.ids.push(x.id); }), h('span', null, (x.name || '—') + (x.customer ? ' · ' + x.customer : ''))))) : h('small', { class: 'note' }, t('No projects saved yet.'))); };
   drawPj();
   return h('div', { class: 'pmextra' }, pj,
@@ -22871,13 +22871,23 @@ function permPurge() {
 
 // the company's list of projects, from the server (the super admin is outside the company; the admin gets the newest one)
 async function permIndexOf(cid) { const r = await sb('company_data?select=v&company_id=eq.' + cid + '&k=eq.kds.index'); try { return r && r[0] && r[0].v ? JSON.parse(r[0].v) : []; } catch (e) { return []; } }
-addAR({ 'He can make a new project': 'يقدر يعمل مشروع جديد', 'Who sees this project': 'مين يشوف المشروع ده', 'Sees every project': 'بيشوف كل المشاريع', 'Only his own projects': 'مشاريعه هو بس',
+addAR({ 'He can make a new project': 'يقدر يعمل مشروع جديد', 'He can use Free Draw': 'يقدر يستخدم الرسم الحر', 'Who sees this project': 'مين يشوف المشروع ده', 'Sees every project': 'بيشوف كل المشاريع', 'Only his own projects': 'مشاريعه هو بس',
   'No employees in this company yet.': 'مفيش موظفين في الشركة دي لسه.', 'Admins see every project.': 'الأدمن بيشوف كل المشاريع.', 'Save the project first.': 'احفظ المشروع الأول.', 'Employees': 'الموظفين' });
 // no new projects: the buttons go, and the start screen of a new project is closed to him
 const canNew = () => !PERM.p || canDo('projects', 'new');
 { const base = newProject; newProject = async function () { if (!canNew()) { toast(t('You do not have permission for this.')); return; } return base.apply(this, arguments); }; }
-const NEW_STEPS = ['choose', 'client', 'walls', 'style', 'units', 'summary', 'fdbox', 'kform'];
-{ const base = renderFlow; renderFlow = function () { if (!canNew() && NEW_STEPS.includes(FLOW.step)) { FLOW.step = null; const el = $('#flow'); if (el) el.remove(); App.tab = 'projects'; renderAll(); return; } return base.apply(this, arguments); }; }
+const NEW_STEPS = ['client', 'walls', 'style', 'units', 'summary', 'fdtype', 'fdbox', 'fdmat', 'kform'];
+const canFree = () => canNew() && (!PERM.p || canDo('projects', 'free'));
+{ const base = renderFlow; renderFlow = function () {
+  if (PERM.p) {
+    const fd = FLOW.mode === 'free' || /^fd/.test(FLOW.step || '');
+    if ((!canNew() && NEW_STEPS.includes(FLOW.step)) || (fd && !canFree() && NEW_STEPS.includes(FLOW.step))) { toast(t('You do not have permission for this.')); FLOW.mode = 'kitchen'; FLOW.step = 'choose'; }
+    if (FLOW.step === 'start' && !canFree()) { FLOW.mode = 'kitchen'; FLOW.step = 'user'; }   // nothing to choose there: straight on
+  }
+  const r = base.apply(this, arguments);
+  try { if (PERM.p && !canNew()) for (const b of document.querySelectorAll('#flow .fbig.primary')) if (FLOW.step === 'choose') b.remove();
+    if (PERM.p && FLOW.step === 'start' && !canFree()) for (const b of document.querySelectorAll('#flow .fbig:not(.primary)')) b.remove(); } catch (e) {}
+  return r; }; }
 { const base = permApply; permApply = function () { const r = base.apply(this, arguments);
   try { const no = !canNew(); for (const b of document.querySelectorAll('#top button')) if (b.title === t('New project') || /^\s*(جديد|New)\s*$/.test(b.textContent || '')) b.classList.toggle('pm-hid', no);
     if (no) for (const b of document.querySelectorAll('#view-projects button')) if (/مشروع جديد|New project|جديد من نموذج|New from|تكرار|Duplicate/.test(b.textContent || '')) b.classList.add('pm-hid'); } catch (e) {}
@@ -23011,7 +23021,6 @@ async function goHome() {
   try { if (App.dirty && typeof confirmLeave === 'function' && !(await confirmLeave())) return; } catch (e) {}
   if (CLOUD.on && CLOUD.me && CLOUD.me.superAdmin) { try { localStorage.removeItem('kds.cloud.ctx'); } catch (e) {} location.reload(); return; }
   FLOW.sum = null; FLOW.mode = null;
-  if (typeof canNew === 'function' && !canNew()) { const el = $('#flow'); if (el) el.remove(); FLOW.step = null; App.tab = 'projects'; renderAll(); return; }
   startFlow('choose');
 }
 const homeBtn = cls => h('button', { type: 'button', class: 'small homebtn ' + (cls || ''), title: t('Back to the main page'), onclick: goHome }, '🏠 ' + t('Home'));
@@ -23154,6 +23163,17 @@ function kfDoorsOf(id) { const D = DEFS[id]; if (!D) return ''; const nm = (id +
 }; }
 // the chamfered corner units named "1 door" are drawn with one door across the cut
 for (const id of Object.keys(DEFS)) { const D = DEFS[id]; if (D && D.shape === 'C' && /1 (continuous|pinned) door/i.test(D.name || '')) D.params = Object.assign({}, D.params, { cdoors: 1 }); }
+
+// ---------- the bottles and jars on a pull-out or larder never stick out of the unit's top (also after "Height" is raised)
+{ const base = bzInFaces; bzInFaces = function (out, it, S, k) {
+  const i0 = out.length; const r = base.apply(this, arguments);
+  try { if (out.length > i0) { const L = cabLayout(it, S), tk = L.t || 18, lim = it.h - tk - 8, z0 = (L.kick || 0) + tk; let mx = -1e9;
+      const sub = out.splice(i0);
+      rotFaces(sub, 0, it, () => true, q => { if (q.z > mx) mx = q.z; return q; });
+      if (mx > lim && mx > z0 + 1) { const s = (lim - z0) / (mx - z0); rotFaces(sub, 0, it, () => true, q => ({ u: q.u, v: q.v, z: z0 + (q.z - z0) * s })); }
+      out.push(...sub); } } catch (e) { console.warn(e); }
+  return r;
+}; }
 
 </script>
 </body>
