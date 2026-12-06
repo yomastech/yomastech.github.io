@@ -1408,6 +1408,11 @@ body.pm-nonew #view-projects .vhead button.primary,body.pm-nonew #flow .fbig.pri
 .supnew input{flex:1;min-width:150px}
 .homebtn{white-space:nowrap}.hometb .homelab{font-size:12px;margin-inline-start:4px}
 @media (max-width:640px){.supgrid{grid-template-columns:repeat(2,1fr)}.hometb .homelab{display:none}}
+#flow .fhead .homebtn{background:transparent;color:#fff;border:1px solid #4b5563}#flow .fhead .homebtn:hover{background:rgba(255,255,255,.08)}
+.u2roomx{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel,#fff);z-index:2}
+.pasrow{display:flex!important;align-items:center;gap:8px;padding:6px 0}.pasrow small{display:block;color:var(--mute)}.pasrow .uav{width:28px;height:28px;border-radius:50%;background:#0f766e;color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px}
+.pasbtn{margin-inline-end:4px}.pasrow .grow{display:flex;flex-direction:column;align-items:flex-start}.pasbox{width:min(460px,94vw)}
+.libcard .kfdoors{display:block;font-size:11px;color:#0f766e;font-weight:600;margin-top:2px}.kfnote1{margin:4px 12px}
 </style>
 </head>
 <body>
@@ -21164,7 +21169,7 @@ window.addEventListener('pointerdown', e => {
 }, true);
 { const base = draw2D; draw2D = function () {
   const r = base.apply(this, arguments);
-  try { const o = App.doc && App.doc.view && App.doc.view.video; if (!o || !o.pts || !o.pts.length || !(VID.drawing || o.path === 'draw')) return r;
+  try { const o = App.doc && App.doc.view && App.doc.view.video; if (!o || !o.pts || !o.pts.length || !(VID.drawing || VID.playing || document.querySelector('.vidbox'))) return r;
     const cv = $('#c2d'), g = cv.getContext('2d'); g.save(); g.strokeStyle = '#d9480f'; g.fillStyle = '#d9480f'; g.lineWidth = 3; g.setLineDash([10, 6]); g.beginPath();
     o.pts.forEach((p, i) => { const s = toS(p); i ? g.lineTo(s.x, s.y) : g.moveTo(s.x, s.y); }); g.stroke(); g.setLineDash([]);
     o.pts.forEach((p, i) => { const s = toS(p); g.beginPath(); g.arc(s.x, s.y, i ? 6 : 9, 0, Math.PI * 2); g.fill(); }); g.restore(); } catch (e) {}
@@ -22722,7 +22727,7 @@ function permDialog(m, done) {
   const ov = h('div', { class: 'modal', onclick: e => { if (e.target === ov) ov.remove(); } }, h('div', { class: 'mbox pmbox' },
     h('h3', null, '🔐 ' + t('Permissions of {e}', { e: m.name || m.email })),
     h('div', { class: 'brow' }, h('small', { class: 'note' }, t('Pages he sees')), h('span', { class: 'grow' }), h('button', { class: 'small', onclick: () => all(true) }, t('All')), h('button', { class: 'small', onclick: () => all(false) }, t('None'))),
-    permExtra(P), list,
+    permExtra(P, m), list,
     h('div', { class: 'mbtns' }, h('button', { class: 'primary', onclick: async () => { try { await sb('members?id=eq.' + m.id, { method: 'PATCH', prefer: 'return=minimal', body: { perms: P } }); m.perms = P; ov.remove(); toast(t('Saved. It applies the next time he opens the program.')); done && done(); } catch (e) { toast(String(e.message || e)); } } }, t('Save')), h('button', { onclick: () => ov.remove() }, t('Cancel')))));
   document.body.append(ov);
 }
@@ -22744,14 +22749,16 @@ addAR({ 'Projects he sees': 'المشاريع اللي يشوفها', 'Every pro
   'Unticked = hidden from him everywhere.': 'اللي مش متعلّم عليه = مخفي عنه في كل حتة.' });
 const canSeeCust = k => canDo('customer', k);
 const canSeePrice = () => canDo('money', 'prices');
-function permExtra(P) {
+function permExtra(P, m) {
   P.sub = P.sub || {}; P.projects = P.projects || { mode: P.sub.projects && P.sub.projects.all === false ? 'own' : 'all', ids: [] };
   const tick = (on, fn) => { const c = h('input', { type: 'checkbox', checked: on || null }); c.addEventListener('change', () => fn(c.checked)); return c; };
   const sub = (g, k) => !(P.sub[g] && P.sub[g][k] === false), setSub = (g, k) => v => { P.sub[g] = P.sub[g] || {}; P.sub[g][k] = v; };
-  const idx = LS.get('kds.index', []) || [];
+  let idx = (CLOUD.ctx && m && m.company_id && m.company_id !== CLOUD.ctx.cid) || !CLOUD.ctx ? null : (LS.get('kds.index', []) || []);
+  if (m && m.company_id) permIndexOf(m.company_id).then(x => { if (x) { idx = x; drawPj(); } }).catch(() => {});
   const pj = h('div', { class: 'pmrow pmx' }); const drawPj = () => { pj.textContent = '';
     pj.append(h('b', null, '📁 ' + t('Projects he sees')), h('div', { class: 'seg fin pmseg' }, [['all', 'Every project'], ['own', 'Only his own'], ['pick', 'Chosen projects']].map(([k, l]) => h('button', { type: 'button', class: P.projects.mode === k ? 'on' : '', onclick: () => { P.projects.mode = k; drawPj(); } }, t(l)))));
-    if (P.projects.mode === 'pick') pj.append(idx.length ? h('div', { class: 'pmsub pmpick' }, idx.map(x => h('label', null, tick((P.projects.ids || []).includes(x.id), v => { P.projects.ids = (P.projects.ids || []).filter(i => i !== x.id); if (v) P.projects.ids.push(x.id); }), h('span', null, (x.name || '—') + (x.customer ? ' · ' + x.customer : ''))))) : h('small', { class: 'note' }, t('No projects saved yet.'))); };
+    pj.append(h('div', { class: 'pmsub' }, h('label', null, tick(sub('projects', 'new'), setSub('projects', 'new')), h('span', null, t('He can make a new project')))));
+    if (P.projects.mode === 'pick') pj.append(idx == null ? h('small', { class: 'note' }, t('Loading…')) : idx.length ? h('div', { class: 'pmsub pmpick' }, idx.map(x => h('label', null, tick((P.projects.ids || []).includes(x.id), v => { P.projects.ids = (P.projects.ids || []).filter(i => i !== x.id); if (v) P.projects.ids.push(x.id); }), h('span', null, (x.name || '—') + (x.customer ? ' · ' + x.customer : ''))))) : h('small', { class: 'note' }, t('No projects saved yet.'))); };
   drawPj();
   return h('div', { class: 'pmextra' }, pj,
     h('div', { class: 'pmrow pmx' }, h('b', null, '💰 ' + t('Prices')), h('div', { class: 'pmsub' }, h('label', null, tick(sub('money', 'prices'), setSub('money', 'prices')), h('span', null, t('He sees the prices (everywhere: quote, manufacturing, projects, accessory prices…)'))))),
@@ -22862,6 +22869,50 @@ function permPurge() {
     for (const lab of v.querySelectorAll('label')) { const s = lab.querySelector('span,small'); if (!s || !hide.has((s.textContent || '').trim())) continue; const el = lab.querySelector('input,textarea'); if (!el || el.dataset.pmMask) continue; el.dataset.pmMask = 1; if (el.type === 'date' || el.type === 'tel' || el.type === 'email') el.type = 'text'; el.value = MASK; el.disabled = true; }
   } catch (e) {} }; }
 
+// the company's list of projects, from the server (the super admin is outside the company; the admin gets the newest one)
+async function permIndexOf(cid) { const r = await sb('company_data?select=v&company_id=eq.' + cid + '&k=eq.kds.index'); try { return r && r[0] && r[0].v ? JSON.parse(r[0].v) : []; } catch (e) { return []; } }
+addAR({ 'He can make a new project': 'يقدر يعمل مشروع جديد', 'Who sees this project': 'مين يشوف المشروع ده', 'Sees every project': 'بيشوف كل المشاريع', 'Only his own projects': 'مشاريعه هو بس',
+  'No employees in this company yet.': 'مفيش موظفين في الشركة دي لسه.', 'Admins see every project.': 'الأدمن بيشوف كل المشاريع.', 'Save the project first.': 'احفظ المشروع الأول.', 'Employees': 'الموظفين' });
+// no new projects: the buttons go, and the start screen of a new project is closed to him
+const canNew = () => !PERM.p || canDo('projects', 'new');
+{ const base = newProject; newProject = async function () { if (!canNew()) { toast(t('You do not have permission for this.')); return; } return base.apply(this, arguments); }; }
+const NEW_STEPS = ['choose', 'client', 'walls', 'style', 'units', 'summary', 'fdbox', 'kform'];
+{ const base = renderFlow; renderFlow = function () { if (!canNew() && NEW_STEPS.includes(FLOW.step)) { FLOW.step = null; const el = $('#flow'); if (el) el.remove(); App.tab = 'projects'; renderAll(); return; } return base.apply(this, arguments); }; }
+{ const base = permApply; permApply = function () { const r = base.apply(this, arguments);
+  try { const no = !canNew(); for (const b of document.querySelectorAll('#top button')) if (b.title === t('New project') || /^\s*(جديد|New)\s*$/.test(b.textContent || '')) b.classList.toggle('pm-hid', no);
+    if (no) for (const b of document.querySelectorAll('#view-projects button')) if (/مشروع جديد|New project|جديد من نموذج|New from|تكرار|Duplicate/.test(b.textContent || '')) b.classList.add('pm-hid'); } catch (e) {}
+  return r; }; }
+
+// ---------- 👥 on each project (admin / super admin): which employees see it
+async function projectAssign(pid, pname) {
+  const cid = CLOUD.ctx && CLOUD.ctx.cid; if (!cid) return;
+  let mem = []; try { mem = await sb('members?select=id,email,name,role,active,perms&company_id=eq.' + cid) || []; } catch (e) { toast(String(e.message || e)); return; }
+  const staff = mem.filter(m => m.role === 'staff');
+  const rows = staff.map(m => { const pp = (m.perms && m.perms.projects) || { mode: (m.perms && m.perms.sub && m.perms.sub.projects && m.perms.sub.projects.all === false) ? 'own' : 'all', ids: [] };
+    const all = pp.mode === 'all', on = all || (pp.ids || []).includes(pid);
+    const c = h('input', { type: 'checkbox', checked: on || null, disabled: all || null });
+    c.addEventListener('change', async () => { const perms = JSON.parse(JSON.stringify(m.perms || {})); const q = perms.projects = Object.assign({ mode: 'pick', ids: [] }, perms.projects || {}); if (q.mode !== 'pick') q.mode = 'pick';
+      q.ids = (q.ids || []).filter(i => i !== pid); if (c.checked) q.ids.push(pid);
+      try { await sb('members?id=eq.' + m.id, { method: 'PATCH', prefer: 'return=minimal', body: { perms } }); m.perms = perms; note.textContent = t('Only chosen projects') ; toast(t('Saved')); } catch (e) { toast(String(e.message || e)); c.checked = !c.checked; } });
+    const note = h('small', null, all ? t('Sees every project') : pp.mode === 'own' ? t('Only his own projects') : '');
+    return h('label', { class: 'pasrow' }, c, h('span', { class: 'uav' }, [...(m.name || m.email)][0].toUpperCase()), h('span', { class: 'grow' }, h('b', null, m.name || m.email.split('@')[0]), h('small', { dir: 'ltr' }, m.email)), note); });
+  const ov = h('div', { class: 'modal', onclick: e => { if (e.target === ov) ov.remove(); } }, h('div', { class: 'mbox pasbox' }, h('h3', null, '👥 ' + t('Who sees this project')), h('p', null, h('b', null, pname || '')),
+    staff.length ? h('div', { class: 'pmsub' }, rows) : h('p', { class: 'note' }, t('No employees in this company yet.')), h('small', { class: 'note' }, t('Admins see every project.')),
+    h('div', { class: 'mbtns' }, h('button', { class: 'primary', onclick: () => ov.remove() }, t('Done')))));
+  document.body.append(ov);
+}
+addAR({ 'Only chosen projects': 'مشاريع مختارة', 'Done': 'تمام' });
+{ const base = renderProjects; renderProjects = function () { const r = base.apply(this, arguments);
+  try { if (!(CLOUD.on && CLOUD.ctx && (CLOUD.ctx.role === 'admin' || CLOUD.ctx.role === 'super' || (CLOUD.me && CLOUD.me.superAdmin)))) return r;
+    const v = $('#view-projects'); const ix = LS.get('kds.index', []) || [];
+    for (const tr of v.querySelectorAll('table.tbl tbody tr')) { if (tr.querySelector('.pasbtn')) continue; const name = tr.cells[0] && tr.cells[0].textContent.trim(); const e = ix.find(x => x.name === name); if (!e) continue;
+      const cell = tr.cells[tr.cells.length - 1]; cell && cell.prepend(h('button', { class: 'small pasbtn', title: t('Who sees this project'), onclick: () => projectAssign(e.id, e.name) }, '👥')); }
+    // the open project too
+    const cur = App.doc && ix.find(x => x.id === App.doc.id), head = v.querySelector('.vhead');
+    if (cur && head && !head.querySelector('.pasbtn')) head.append(h('button', { class: 'pasbtn', onclick: () => projectAssign(cur.id, cur.name) }, '👥 ' + t('Who sees this project')));
+  } catch (e) {}
+  return r; }; }
+
 // =====================================================================
 // The super admin's page: the companies first (each one opens its profile: details, users and their permissions, projects),
 // the shared library under them, the program's name and logo last. A 🏠 Home button on every page goes back to the main page.
@@ -22959,7 +23010,9 @@ async function supProfile(id) {
 async function goHome() {
   try { if (App.dirty && typeof confirmLeave === 'function' && !(await confirmLeave())) return; } catch (e) {}
   if (CLOUD.on && CLOUD.me && CLOUD.me.superAdmin) { try { localStorage.removeItem('kds.cloud.ctx'); } catch (e) {} location.reload(); return; }
-  FLOW.sum = null; FLOW.mode = null; startFlow('choose');
+  FLOW.sum = null; FLOW.mode = null;
+  if (typeof canNew === 'function' && !canNew()) { const el = $('#flow'); if (el) el.remove(); FLOW.step = null; App.tab = 'projects'; renderAll(); return; }
+  startFlow('choose');
 }
 const homeBtn = cls => h('button', { type: 'button', class: 'small homebtn ' + (cls || ''), title: t('Back to the main page'), onclick: goHome }, '🏠 ' + t('Home'));
 { const base = renderFlow; renderFlow = function () { const r = base.apply(this, arguments);
@@ -22973,6 +23026,134 @@ const homeBtn = cls => h('button', { type: 'button', class: 'small homebtn ' + (
 { const base = renderFlow; renderFlow = function () { const r = base.apply(this, arguments);
   try { if (FLOW.step === 'choose' && CLOUD.on && CLOUD.me && CLOUD.me.superAdmin) { const head = document.querySelector('#flow .fhead'); const hb = head && head.querySelector('.homebtn'); if (hb) hb.textContent = '★ ' + t('Super admin panel'); } } catch (e) {}
   return r; }; }
+
+// the room settings: a clear way to close them (✕ on the panel, the button says so, Esc)
+addAR({ 'Close the room settings': 'اقفل إعدادات الأوضة' });
+{ const base = u2Props; u2Props = function () { const r = base.apply(this, arguments);
+  try { const on = document.body.classList.contains('u2room') && !App.sel, pr = $('#props');
+    const rb = document.querySelector('#hdrtools .u2roombtn'); if (rb) { rb.classList.toggle('on', on); rb.textContent = on ? '✕ ' + t('Close the room settings') : '⚙ ' + t('Room settings'); }
+    if (pr) { const x = pr.querySelector('.u2roomx'); if (on && !x) pr.prepend(h('div', { class: 'u2roomx' }, h('b', null, '⚙ ' + t('Room settings')), h('span', { class: 'grow' }), h('button', { type: 'button', class: 'small', title: t('Close the room settings'), onclick: u2RoomClose }, '✕'))); else if (!on && x) x.remove(); }
+  } catch (e) {}
+  return r; }; }
+function u2RoomClose() { U2.room = false; renderAll(); u2Relayout(); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && U2.room && !App.sel && !document.querySelector('.modal, #flow') && !VID.drawing) u2RoomClose(); });
+// the video path on the plan: only while drawing it or while the video window is open
+{ const base = videoDialog; videoDialog = function () { const r = base.apply(this, arguments); try { draw2D(); const mo = new MutationObserver(() => { if (!document.querySelector('.vidbox')) { mo.disconnect(); try { draw2D(); } catch (e) {} } }); mo.observe(document.body, { childList: true }); } catch (e) {} return r; }; }
+
+// =====================================================================
+// The kitchen form → the drawing: a corner unit chosen from the library takes the corner's place; a chosen sink always
+// reaches the drawing (on the sink unit, or on a new one); nothing stays on top of something else after the chosen
+// models (a wider cooker, a side-by-side fridge…) take their places. Corner units in the picker say how many doors they have.
+// =====================================================================
+addAR({ 'One door': 'باب واحد', 'Two doors': 'بابين', 'Two folding doors': 'بابين مطويين', 'Carousel inside': 'دوّارة جواها',
+  'For one door, choose a chamfered corner unit (1 door): the carousel goes inside it.': 'عايزها باب واحد؟ اختار وحدة الركن المشطوفة (باب واحد) والدوّارة بتتحط جواها.' });
+
+// ---------- 1. a corner unit takes the place of the corner unit of the automatic layout
+const kfIsCornerShape = id => !!(DEFS[id] && DEFS[id].shape);
+function kfCornerSwap(doc, id) {
+  const D = DEFS[id]; if (!D || !D.shape) return null;
+  const host = doc.items.find(o => DEFS[o.def] && DEFS[o.def].shape && DEFS[o.def].cat === D.cat && !(o.params && (o.params.kfspDef || o.params.kfsp)));
+  if (!host) return null;
+  const flip = host.params && host.params.flip;
+  host.def = id;
+  host.w = clamp(host.w, D.w[0], D.w[1]); host.d = clamp(host.d, D.d ? D.d[0] : D.w[0], D.d ? D.d[1] : D.w[1]); host.h = D.h[2];
+  host.params = Object.assign({}, D.params || {}, flip ? { flip } : {});
+  return host;
+}
+// ---------- 2. a sink: on the sink unit (or another plain base unit); else a sink unit is added for it
+const kfIsSink = id => /^acc_sink/.test(id) || ((KF_APPDEF.sink || []).includes(id) && !/^base_/.test(id));
+function kfPlaceSink(doc, id) {
+  const it = makeItem(doc, id); if (!it) return null;
+  const sat = o => doc.items.some(s => s !== o && kfIsSink(s.def) && ovl(s, Object.assign({}, o, { h: 1 })));
+  const ok = o => DEFS[o.def] && DEFS[o.def].cat === 'base' && !cornerOf(o) && !isCookerDef(o.def) && !/dw|oven|hob/.test(o.def) && !sat(o);
+  const hosts = doc.items.filter(ok).sort((a, b) => (/sink/.test(b.def) ? 1 : 0) - (/sink/.test(a.def) ? 1 : 0) || b.w - a.w);
+  const put = hh => { const e = G.rot({ x: 0, y: 1 }, hh.rot), back = G.sub(hh, G.mul(e, hh.d / 2)), c = G.add(back, G.mul(e, it.d / 2 + 10)); Object.assign(it, { rot: hh.rot, x: Math.round(c.x), y: Math.round(c.y), elev: (hh.elev || 0) + hh.h + 38 }); };
+  const fit = hosts.filter(hh => hh.w >= Math.min(it.w, 600) - 1);
+  doc.items.push(it);
+  for (const hh of fit) { put(hh); if (!kfClash(doc, it)) return it; }
+  if (fit.length) { put(fit[0]); return it; }
+  doc.items.pop();
+  // no unit for it: a sink unit at the first free place
+  const su = makeItem(doc, DEFS.base_sink ? 'base_sink' : 'base_door'); if (!su) return null;
+  su.w = clamp(Math.max(800, Math.round(it.w / 100) * 100), DEFS[su.def].w[0], DEFS[su.def].w[1]); doc.items.push(su);
+  if (!quFirstFree(doc, su)) { su.w = 600; if (!quFirstFree(doc, su)) { doc.items.pop(); return null; } }
+  put(su); doc.items.push(it); return it;
+}
+{ const base = kfPlaceDef; kfPlaceDef = function (doc, id, prefer) {
+  try {
+    if (kfIsCornerShape(id)) { const r = kfCornerSwap(doc, id); if (r) return r; }
+    if (kfIsSink(id)) { const r = kfPlaceSink(doc, id); if (r) return r; }
+  } catch (e) { console.warn(e); }
+  return base.apply(this, arguments);
+}; }
+
+// ---------- 3. after everything is placed: what overlaps on a wall is moved along it (and plain units get narrower if needed)
+const kfPlain = o => isCab(o) && !cornerOf(o) && !(o.params && (o.params.kfspDef || o.params.kfsp)) && !/sink|cook|oven|fridge|hob|dw|housing|pantry/.test(o.def) && DEFS[o.def].cat === 'base';
+function kfClash(doc, it) { return doc.items.some(o => o !== it && !o.hidden && DEFS[o.def] && !DEFS[o.def].onTop && !DEFS[o.def].rug && DEFS[o.def].cat !== 'light' && !(it.elev >= o.elev + o.h - 1 || o.elev >= it.elev + it.h - 1) && ovl(it, o)); }
+function kfNoWallInTall(doc) {
+  const tall = doc.items.filter(o => DEFS[o.def] && (DEFS[o.def].cat === 'tall' || (o.h >= 1600 && (o.elev || 0) < 100)));
+  const before = doc.items.length;
+  doc.items = doc.items.filter(o => !(isCab(o) && DEFS[o.def].cat === 'wall' && tall.some(tt => !(o.elev >= tt.elev + tt.h - 1) && ovl(o, tt))));
+  return before - doc.items.length;
+}
+function kfResolve(doc) {
+  let moved = kfNoWallInTall(doc);
+  for (const wl of wallsOf(doc)) {
+    const low = () => quItems(doc, wl).filter(x => quLayer(x.it) === 'low' && !cornerOf(x.it) && !DEFS[x.it.def].onTop).map(x => x.it);
+    if (!low().some(it => kfClash(doc, it))) continue;
+    // first: each one goes to the nearest free place to the right of where it is
+    for (let pass = 0; pass < 3; pass++) {
+      const L = low(); let bad = false;
+      for (const it of L) { if (!kfClash(doc, it)) continue; bad = true; const u0 = quOnWall(it, wl) - it.w / 2;
+        const keep = { x: it.x, y: it.y }; let ok = false;
+        for (let du = 5; du <= wl.L && !ok; du += 5) for (const s of [1, -1]) { const u = u0 + s * du; if (u < 0 || u + it.w > wl.L + 0.5) continue; if (quFree(doc, it, wl, u + it.w / 2)) { ok = true; moved++; break; } }
+        if (!ok) Object.assign(it, keep); }
+      if (!bad) break;
+    }
+    // still on top of each other: plain units get narrower, then the smallest plain units go
+    for (let n = 0; n < 40 && low().some(it => kfClash(doc, it)); n++) {
+      const pl = low().filter(kfPlain).sort((a, b) => b.w - a.w);
+      const big = pl.find(o => o.w - 100 >= Math.max(300, DEFS[o.def].w[0]));
+      if (big) { const e = G.rot({ x: 1, y: 0 }, big.rot); big.w -= 100; big.x = Math.round(big.x - e.x * 50); big.y = Math.round(big.y - e.y * 50); }
+      else if (pl.length) { const sm = pl[pl.length - 1]; doc.items = doc.items.filter(o => o !== sm); }
+      else break;
+      for (const it of low()) if (kfClash(doc, it)) { const u0 = quOnWall(it, wl) - it.w / 2; for (let du = 5; du <= 1500; du += 5) { if (u0 - du >= 0 && quFree(doc, it, wl, u0 - du + it.w / 2)) break; if (u0 + du + it.w <= wl.L && quFree(doc, it, wl, u0 + du + it.w / 2)) break; } }
+      moved++;
+    }
+  }
+  return moved + kfNoWallInTall(doc);
+}
+{ const base = createFromWizard; createFromWizard = function (w) {
+  const r = base.apply(this, arguments);
+  try { if (App.doc && w && w.useForm) { const n = kfResolve(App.doc); if (n) { try { changed(); } catch (e) {} } } } catch (e) { console.warn(e); }
+  return r;
+}; }
+
+// ---------- 4. the corner units in the picker: carousel ones first, then the one-door ones; each says its doors
+function kfDoorsOf(id) { const D = DEFS[id]; if (!D) return ''; const nm = (id + ' ' + D.name).toLowerCase();
+  if (D.params && D.params.bifold) return t('Two folding doors');
+  if (/1 continuous door|1 pinned door|1 door|blind|half-corner/.test(nm) || (!D.shape && /corner/.test(nm))) return t('One door');
+  if (D.shape) return t('Two doors'); return ''; }
+{ const base = kfSpCands; kfSpCands = function (k) {
+  const L = base.apply(this, arguments);
+  if (!['car34', 'carfull'].includes(k)) return L;
+  const rank = id => { const D = DEFS[id], nm = (id + ' ' + D.name).toLowerCase(); return D.carousel || /carousel/.test(nm) ? 0 : /chamfer/.test(nm) && /1 (continuous|pinned) door/.test(nm) ? 1 : D.shape ? 2 : 3; };
+  return [...L].sort((a, b) => rank(a) - rank(b));
+}; }
+{ const base = libPicker; libPicker = function (title, ids, cur, onPick) {
+  const r = base.apply(this, arguments);
+  try { const ov = [...document.querySelectorAll('.modal.mpick')].pop(); if (!ov || !ids.some(id => DEFS[id] && DEFS[id].shape)) return r;
+    const grid = ov.querySelector('.libgrid'), q = ov.querySelector('input[type=search]');
+    const badge = () => { const f = (q.value || '').trim().toLowerCase(); const shown = ids.filter(id => { const D = DEFS[id]; return D && !(f && !(D.name + ' ' + t(D.name) + ' ' + id).toLowerCase().includes(f)); });
+      [...grid.children].forEach((card, i) => { const id = shown[i]; if (!id || card.querySelector('.kfdoors')) return; const dn = kfDoorsOf(id), car = DEFS[id].carousel || /carousel/i.test(DEFS[id].name);
+        if (dn || car) card.append(h('span', { class: 'kfdoors' }, [dn, car ? '🔄 ' + t('Carousel inside') : ''].filter(Boolean).join(' · '))); }); };
+    badge(); new MutationObserver(() => badge()).observe(grid, { childList: true });
+    if (/carousel|دوار|دوّار/i.test(title)) ov.querySelector('.mscroll')?.before(h('p', { class: 'note kfnote1' }, '💡 ' + t('For one door, choose a chamfered corner unit (1 door): the carousel goes inside it.')));
+  } catch (e) { console.warn(e); }
+  return r;
+}; }
+// the chamfered corner units named "1 door" are drawn with one door across the cut
+for (const id of Object.keys(DEFS)) { const D = DEFS[id]; if (D && D.shape === 'C' && /1 (continuous|pinned) door/i.test(D.name || '')) D.params = Object.assign({}, D.params, { cdoors: 1 }); }
 
 </script>
 </body>
