@@ -1371,6 +1371,17 @@ body:has(#cloudgate) .modal{z-index:60}
 .newlib .nlit{border:1px solid var(--line);border-radius:10px;padding:6px;display:flex;flex-direction:column;gap:4px;font-size:12.5px}
 .newlib .nlit i{height:90px;border-radius:8px;background:#eee center/cover;display:grid;place-items:center;font-style:normal;font-size:30px}
 .newlib .nlit small{color:var(--mute)}
+
+/* permissions */
+.pm-hid{display:none!important}
+body.pm-noprice #calcp,body.pm-noprice .calcbtn,body.pm-noprice #hdrtools .calc{display:none!important}
+body.pm-noprint #view-quote button[onclick*=print],body.pm-noprint .printbtn{display:none!important}
+body.pm-noclientedit #view-clients button.danger,body.pm-noclientedit #view-clients .vhead button{display:none!important}
+body.pm-nodelete #view-projects button.danger{display:none!important}
+.pmbox{max-width:620px}.pmlist{display:flex;flex-direction:column;gap:6px;max-height:60vh;overflow:auto;margin:8px 0}
+.pmrow{border:1px solid var(--line);border-radius:10px;padding:8px 10px}.pmrow.off{opacity:.55}
+.pmtab{display:flex;align-items:center;gap:8px;cursor:pointer}.pmsub{display:flex;flex-direction:column;gap:4px;margin:6px 26px 0 0;font-size:13px}
+.pmsub label{display:flex;align-items:center;gap:6px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -22577,6 +22588,103 @@ walkObstacles = function () {
   return App.doc.items.filter(it => !it.hidden && DEFS[it.def] && it.elev < 1000 && !DEFS[it.def].rug && (+it.h || 0) > 60 && !['light', 'accessory', 'shutterlib'].includes(DEFS[it.def].cat) && !DEFS[it.def].wallMount && !/^dishrack_|^acc_|^rug_/.test(it.def))
     .map(it => cornerOf(it) ? footShape(it) : footprint(it));
 };
+
+// =====================================================================
+// Permissions of each staff member (online): which pages they see, and inside the main pages what they may see or do.
+// The company admin sets them from "Company profile and users" › 🔐 next to the user. Admins and the super admin see everything.
+// =====================================================================
+const PERM_SUB = {
+  design: [['edit', 'Change the design (else: look only)'], ['prices', 'See the prices (calculator)']],
+  quote: [['edit', 'Change prices and discounts'], ['print', 'Print / save as PDF']],
+  clients: [['contact', 'See phone numbers, e-mails and addresses'], ['edit', 'Add, change and delete clients']],
+  projects: [['delete', 'Delete projects'], ['all', 'See every project (else: only his own)']],
+};
+addAR({
+  'Permissions': 'الصلاحيات', 'Permissions of {e}': 'صلاحيات {e}', 'Pages he sees': 'الصفحات اللي يشوفها', 'Inside the page': 'جوه الصفحة',
+  'Change the design (else: look only)': 'يعدّل في التصميم (غير كده: يتفرج بس)', 'See the prices (calculator)': 'يشوف الأسعار (الحاسبة)',
+  'Change prices and discounts': 'يغيّر الأسعار والخصومات', 'Print / save as PDF': 'يطبع / يحفظ PDF',
+  'See phone numbers, e-mails and addresses': 'يشوف التليفونات والإيميلات والعناوين', 'Add, change and delete clients': 'يضيف ويعدّل ويمسح عملاء',
+  'Delete projects': 'يمسح مشاريع', 'See every project (else: only his own)': 'يشوف كل المشاريع (غير كده: مشاريعه هو بس)',
+  'Admins see everything.': 'الأدمن بيشوف كل حاجة.', 'All': 'الكل', 'None': 'ولا حاجة', 'Saved. It applies the next time he opens the program.': 'اتحفظ. بيتطبق أول ما يفتح البرنامج.',
+  'You do not have permission for this.': 'مش مسموحلك بده.', 'Hidden': 'مخفي',
+});
+// the rules of the person signed in (null = everything)
+const PERM = { p: null };
+function permAll() { const c = CLOUD.ctx, me = CLOUD.me; return !CLOUD.on || !c || c.role === 'admin' || c.role === 'super' || (me && me.superAdmin); }
+function permLoad() {
+  PERM.p = null; if (permAll()) return;
+  const c = CLOUD.ctx, m = CLOUD.me && CLOUD.me.memberships && CLOUD.me.memberships.find(x => x.company_id === c.cid);
+  const p = (m && m.perms) || c.perms || {}; PERM.p = p;
+  try { if (m) { c.perms = m.perms || {}; localStorage.setItem('kds.cloud.ctx', JSON.stringify(c)); } } catch (e) {}
+}
+// a page with no rule is allowed (so new pages and older users keep working); a sub-rule with no value is allowed too
+const canTab = k => !PERM.p || !PERM.p.tabs || PERM.p.tabs[k] !== false;
+const canDo = (tab, k) => !PERM.p || !PERM.p.sub || !PERM.p.sub[tab] || PERM.p.sub[tab][k] !== false;
+
+{ const base = cloudOpen; cloudOpen = function () { try { permLoad(); } catch (e) {} return base.apply(this, arguments); }; }
+
+// ---------- applying the rules
+function permApply() {
+  if (!PERM.p) { document.body.classList.remove('pm-noprice', 'pm-noquoteedit', 'pm-nocontact', 'pm-noclientedit', 'pm-nodelete', 'pm-noprint'); return; }
+  // pages
+  const nav = document.querySelector('#top nav.tabs');
+  if (nav) for (const b of nav.querySelectorAll(':scope > button')) { const s = (b.textContent || '').trim(), k = (TABS.find(x => t(x[1]) === s) || [])[0]; if (k) b.classList.toggle('pm-hid', !canTab(k)); }
+  for (const b of document.querySelectorAll('.u2pop .u2item')) { const s = (b.textContent || '').trim(), k = (TABS.find(x => t(x[1]) === s) || [])[0]; if (k && !canTab(k)) b.remove(); }
+  if (!canTab(App.tab)) { const first = TABS.find(x => canTab(x[0])); if (first && first[0] !== App.tab) { App.tab = first[0]; setTimeout(renderAll, 0); } }
+  // inside the pages
+  const B = document.body;
+  B.classList.toggle('pm-noprice', !canDo('design', 'prices'));
+  B.classList.toggle('pm-noquoteedit', !canDo('quote', 'edit'));
+  B.classList.toggle('pm-noprint', !canDo('quote', 'print'));
+  B.classList.toggle('pm-nocontact', !canDo('clients', 'contact'));
+  B.classList.toggle('pm-noclientedit', !canDo('clients', 'edit'));
+  B.classList.toggle('pm-nodelete', !canDo('projects', 'delete'));
+  for (const b of document.querySelectorAll('#hdrtools button')) if ((b.textContent || '').includes('🧮')) b.classList.toggle('pm-hid', !canDo('design', 'prices'));
+  if (!canDo('design', 'prices')) App.calcOn = false;
+  if (!canDo('design', 'edit') && !App.lockEdits) { App.lockEdits = true; }
+  if (!canDo('quote', 'edit')) for (const el of document.querySelectorAll('#view-quote input, #view-quote select, #view-quote textarea')) el.disabled = true;
+  if (!canDo('clients', 'contact')) for (const td of document.querySelectorAll('#view-clients td, #view-clients .clcard small, #view-clients .clcard span')) { const s = td.textContent || ''; if (/(\+?\d[\d\s-]{6,})|@|شارع|street/i.test(s) && !td.dataset.pmMasked) { td.dataset.pmMasked = 1; td.textContent = '••••••'; } }
+}
+{ const base = renderAll; renderAll = function () { const r = base.apply(this, arguments); try { permApply(); } catch (e) {} return r; }; }
+{ const base = renderTop; renderTop = function () { const r = base.apply(this, arguments); try { permApply(); } catch (e) {} return r; }; }
+// the lock button cannot be opened by someone who may only look
+{ const base = setLock; setLock = function (v) { if (!v && !canDo('design', 'edit')) { toast(t('You do not have permission for this.')); return; } return base.apply(this, arguments); }; }
+// projects: only his own when "every project" is off (the designer name, or the projects he made)
+{ const base = LS.get; LS.get = function (k, d) { const v = base.apply(LS, arguments);
+  try { if (k === 'kds.index' && PERM.p && !canDo('projects', 'all') && Array.isArray(v)) { const me = (CLOUD.me && (CLOUD.me.name || CLOUD.me.email)) || '', em = (CLOUD.me && CLOUD.me.email) || ''; return v.filter(x => !x.designer || x.designer === me || x.designer === em || x.by === em); } } catch (e) {}
+  return v; }; }
+{ const base = saveProject; saveProject = function () { try { if (PERM.p && App.doc && !App.doc.meta.designer) App.doc.meta.designer = (CLOUD.me && (CLOUD.me.name || CLOUD.me.email)) || ''; } catch (e) {} return base.apply(this, arguments); }; }
+
+// ---------- the admin sets them: 🔐 next to each staff member
+function permDialog(m, done) {
+  const P = JSON.parse(JSON.stringify(m.perms || {})); P.tabs = P.tabs || {}; P.sub = P.sub || {};
+  const tabs = TABS.filter(x => x[0] !== 'guide');
+  const tick = (on, fn) => { const c = h('input', { type: 'checkbox', checked: on || null }); c.addEventListener('change', () => fn(c.checked)); return c; };
+  const list = h('div', { class: 'pmlist' });
+  const draw = () => { list.textContent = '';
+    for (const [k, l] of tabs) { const on = P.tabs[k] !== false, subs = PERM_SUB[k] || [];
+      const row = h('div', { class: 'pmrow' + (on ? '' : ' off') }, h('label', { class: 'pmtab' }, tick(on, v => { P.tabs[k] = v; draw(); }), h('b', null, t(l))));
+      if (subs.length && on) row.append(h('div', { class: 'pmsub' }, subs.map(([sk, sl]) => h('label', null, tick(!(P.sub[k] && P.sub[k][sk] === false), v => { P.sub[k] = P.sub[k] || {}; P.sub[k][sk] = v; }), h('span', null, t(sl))))));
+      list.append(row); } };
+  draw();
+  const all = v => { for (const [k] of tabs) P.tabs[k] = v; draw(); };
+  const ov = h('div', { class: 'modal', onclick: e => { if (e.target === ov) ov.remove(); } }, h('div', { class: 'mbox pmbox' },
+    h('h3', null, '🔐 ' + t('Permissions of {e}', { e: m.name || m.email })),
+    h('div', { class: 'brow' }, h('small', { class: 'note' }, t('Pages he sees')), h('span', { class: 'grow' }), h('button', { class: 'small', onclick: () => all(true) }, t('All')), h('button', { class: 'small', onclick: () => all(false) }, t('None'))),
+    list,
+    h('div', { class: 'mbtns' }, h('button', { class: 'primary', onclick: async () => { try { await sb('members?id=eq.' + m.id, { method: 'PATCH', prefer: 'return=minimal', body: { perms: P } }); m.perms = P; ov.remove(); toast(t('Saved. It applies the next time he opens the program.')); done && done(); } catch (e) { toast(String(e.message || e)); } } }, t('Save')), h('button', { onclick: () => ov.remove() }, t('Cancel')))));
+  document.body.append(ov);
+}
+{ const base = cloudCompanyPanel; cloudCompanyPanel = async function () {
+  const r = await base.apply(this, arguments);
+  try {
+    const c = CLOUD.ctx; const ms = await sb('members?select=id,email,name,role,perms,active&company_id=eq.' + c.cid) || [];
+    for (const tr of document.querySelectorAll('.cgtab tr')) { const em = (tr.querySelector('td[dir=ltr]') || {}).textContent; const m = ms.find(x => x.email === em); if (!m || tr.querySelector('.pmbtn')) continue;
+      const cell = tr.lastElementChild; const b = m.role === 'admin' ? h('small', { class: 'note pmbtn' }, t('Admins see everything.')) : h('button', { class: 'small pmbtn', onclick: () => permDialog(m) }, '🔐 ' + t('Permissions'));
+      cell.prepend(b); }
+  } catch (e) { console.warn(e); }
+  return r;
+}; }
 
 </script>
 </body>
