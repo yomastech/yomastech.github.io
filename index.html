@@ -1382,6 +1382,32 @@ body.pm-nodelete #view-projects button.danger{display:none!important}
 .pmrow{border:1px solid var(--line);border-radius:10px;padding:8px 10px}.pmrow.off{opacity:.55}
 .pmtab{display:flex;align-items:center;gap:8px;cursor:pointer}.pmsub{display:flex;flex-direction:column;gap:4px;margin:6px 26px 0 0;font-size:13px}
 .pmsub label{display:flex;align-items:center;gap:6px;cursor:pointer}
+
+body.pm-nocatalog #catalog,body.pm-nocatalog #mobilebar .u2mb:first-child{display:none!important}
+body.pm-no3d #pane3d,body.pm-no3d #dock3d{display:none!important}
+body.pm-norender .vidbtn,body.pm-norender #tools3d .primary{display:none!important}
+body.pm-nonew #view-projects .vhead button.primary,body.pm-nonew #flow .fbig.primary{display:none!important}
+.pmpick{max-height:180px;overflow:auto}
+.pmextra{display:grid;gap:8px;margin:8px 0 12px;padding-bottom:10px;border-bottom:1px solid var(--line,#ddd)}.pmx .pmseg{margin:6px 0;display:flex;flex-wrap:wrap}
+.cgbox.cgwide{width:min(1120px,100%)}
+.suphead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.supgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.supco{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 10px;border:1px solid var(--line);border-radius:12px;background:#fff;cursor:pointer;text-align:center;transition:.15s}
+.supco:hover{border-color:#0f766e;box-shadow:0 4px 14px rgba(15,118,110,.15);transform:translateY(-1px)}
+.supco img{width:64px;height:64px;object-fit:contain;border-radius:10px}
+.supco b{font-size:15px}.supco small{color:var(--mute);font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.supco.off{opacity:.55}.supadd{border-style:dashed;justify-content:center;color:#0f766e}.supadd span{font-size:34px;line-height:1}
+.supmeta{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}.supmeta i{font-style:normal;font-size:12px;background:#f1f5f4;border-radius:20px;padding:2px 8px}
+.supmeta i.ok{background:#dcfce7;color:#166534}.supmeta i.bad{background:#fee2e2;color:#991b1b}
+.supprof h2{margin:0}.supprof .supmeta{justify-content:flex-start}.suplogo{width:96px!important;height:96px!important}
+.supusers{display:flex;flex-direction:column;gap:6px}
+.supuser{display:flex;align-items:center;gap:8px;padding:8px;border:1px solid var(--line2,#eee);border-radius:10px;flex-wrap:wrap}
+.supuser.off{opacity:.55}.supuser .grow{min-width:140px}.supuser small{display:block;color:var(--mute)}
+.supuser .uav{width:32px;height:32px;border-radius:50%;background:#0f766e;color:#fff;display:grid;place-items:center;font-weight:700}
+.supact{display:flex;align-items:center;gap:4px;font-size:13px}.supsp{width:80px}
+.supnew input{flex:1;min-width:150px}
+.homebtn{white-space:nowrap}.hometb .homelab{font-size:12px;margin-inline-start:4px}
+@media (max-width:640px){.supgrid{grid-template-columns:repeat(2,1fr)}.hometb .homelab{display:none}}
 </style>
 </head>
 <body>
@@ -21494,7 +21520,7 @@ function u2Top() {
   if (nav) {
     const main = U2_MAIN.map(k => t(k)), hid = [];
     for (const b of nav.querySelectorAll(':scope > button')) { const s = (b.textContent || '').trim(); if (!main.includes(s) && !b.classList.contains('on')) { b.classList.add('u2hid'); hid.push(b); } }
-    if (hid.length) nav.append(u2menu('more', t('More sections') + ' ▾', pop => { for (const b of hid) pop.append(u2proxy(b)); }, 'u2tabmore'));
+    if (hid.length) nav.append(u2menu('more', t('More sections') + ' ▾', pop => { for (const b of hid) if (!b.classList.contains('pm-hid')) pop.append(u2proxy(b)); }, 'u2tabmore'));
   }
   const gear = [$('#afbtn'), $('#v3dbtn'), ...[...top.querySelectorAll(':scope > .lang')].filter(x => x.id !== 'v3dbtn' && x.id !== 'themebtn'), $('#themebtn')].filter(Boolean);
   gear.forEach(x => x.classList.add('u2hid'));
@@ -22594,10 +22620,17 @@ walkObstacles = function () {
 // The company admin sets them from "Company profile and users" › 🔐 next to the user. Admins and the super admin see everything.
 // =====================================================================
 const PERM_SUB = {
-  design: [['edit', 'Change the design (else: look only)'], ['prices', 'See the prices (calculator)']],
+  design: [['edit', 'Change the design (else: look only)'], ['catalog', 'The catalogue and the library'], ['prices', 'See the prices (calculator)'], ['3d', 'The 3D view'], ['render', 'Render and video'], ['setup', 'Quick setup and the kitchen form']],
+  elev: [['print', 'Print / download']],
+  mfg: [['edit', 'Change'], ['print', 'Print / download']],
   quote: [['edit', 'Change prices and discounts'], ['print', 'Print / save as PDF']],
+  order: [['edit', 'Change'], ['print', 'Print / download']],
+  specs: [['edit', 'Change'], ['print', 'Print / download']],
+  brief: [['edit', 'Change'], ['print', 'Print / download']],
+  form: [['edit', 'Change'], ['print', 'Print / download']],
+  projects: [['new', 'New projects'], ['delete', 'Delete projects'], ['print', 'Export and import files']],
   clients: [['contact', 'See phone numbers, e-mails and addresses'], ['edit', 'Add, change and delete clients']],
-  projects: [['delete', 'Delete projects'], ['all', 'See every project (else: only his own)']],
+  accprice: [['edit', 'Change']], stock: [['edit', 'Change']], progress: [['edit', 'Change']], settings: [['edit', 'Change']],
 };
 addAR({
   'Permissions': 'الصلاحيات', 'Permissions of {e}': 'صلاحيات {e}', 'Pages he sees': 'الصفحات اللي يشوفها', 'Inside the page': 'جوه الصفحة',
@@ -22606,7 +22639,7 @@ addAR({
   'See phone numbers, e-mails and addresses': 'يشوف التليفونات والإيميلات والعناوين', 'Add, change and delete clients': 'يضيف ويعدّل ويمسح عملاء',
   'Delete projects': 'يمسح مشاريع', 'See every project (else: only his own)': 'يشوف كل المشاريع (غير كده: مشاريعه هو بس)',
   'Admins see everything.': 'الأدمن بيشوف كل حاجة.', 'All': 'الكل', 'None': 'ولا حاجة', 'Saved. It applies the next time he opens the program.': 'اتحفظ. بيتطبق أول ما يفتح البرنامج.',
-  'You do not have permission for this.': 'مش مسموحلك بده.', 'Hidden': 'مخفي',
+  'You do not have permission for this.': 'مش مسموحلك بده.', 'The catalogue and the library': 'الكتالوج والمكتبة', 'The 3D view': 'عرض الـ 3D', 'Render and video': 'الريندر والفيديو', 'Quick setup and the kitchen form': 'الإعداد السريع واستمارة المطبخ', 'Change': 'يعدّل', 'Print / download': 'يطبع / ينزّل', 'New projects': 'يعمل مشاريع جديدة', 'Export and import files': 'يصدّر ويستورد ملفات', 'Hidden': 'مخفي',
 });
 // the rules of the person signed in (null = everything)
 const PERM = { p: null };
@@ -22642,6 +22675,24 @@ function permApply() {
   for (const b of document.querySelectorAll('#hdrtools button')) if ((b.textContent || '').includes('🧮')) b.classList.toggle('pm-hid', !canDo('design', 'prices'));
   if (!canDo('design', 'prices')) App.calcOn = false;
   if (!canDo('design', 'edit') && !App.lockEdits) { App.lockEdits = true; }
+  B.classList.toggle('pm-nocatalog', !canDo('design', 'catalog'));
+  B.classList.toggle('pm-no3d', !canDo('design', '3d'));
+  B.classList.toggle('pm-norender', !canDo('design', 'render'));
+  B.classList.toggle('pm-nosetup', !canDo('design', 'setup'));
+  B.classList.toggle('pm-nonew', !canDo('projects', 'new'));
+  if (!canDo('design', '3d') && App.mode !== '2d') { App.mode = '2d'; setTimeout(() => { try { renderAll(); fitView(); draw2D(); } catch (e) {} }, 0); }
+  const PR = /طباع|Print|PDF|SVG|تحميل|نزّل|Download|تصدير|Export|استيراد|Import|CSV|Excel|DXF/i;
+  for (const [k] of TABS) { const v = document.getElementById('view-' + k); if (!v) continue;
+    const noEdit = PERM_SUB[k] && PERM_SUB[k].some(x => x[0] === 'edit') && !canDo(k, 'edit') && k !== 'design';
+    if (noEdit) { for (const el of v.querySelectorAll('input:not([type=search]), select, textarea')) el.disabled = true; for (const el of v.querySelectorAll('button.danger, button.primary')) if (!PR.test(el.textContent || '')) el.classList.add('pm-hid'); }
+    const noPrint = PERM_SUB[k] && PERM_SUB[k].some(x => x[0] === 'print') && !canDo(k, 'print');
+    if (noPrint) for (const el of v.querySelectorAll('button, a')) if (PR.test(el.textContent || '') || /print/i.test(el.getAttribute('onclick') || '')) el.classList.add('pm-hid'); }
+  // the parts of the design page
+  for (const b of document.querySelectorAll('#hdrtools button, #hdrtools .seg button, #top button')) { const s2 = (b.textContent || '').trim();
+    if (/الكتالوج|Catalog/.test(s2)) b.classList.toggle('pm-hid', !canDo('design', 'catalog'));
+    if (/^(3D|مقسوم|Split)$/.test(s2) || b.id === 'v3dbtn') b.classList.toggle('pm-hid', !canDo('design', '3d')); }
+  for (const b of document.querySelectorAll('#top button, #view-design button')) { const s2 = (b.textContent || '').trim(); if (/إعداد سريع|Quick setup|تفاصيل المطبخ|Kitchen details|استمارة/.test(s2)) b.classList.toggle('pm-hid', !canDo('design', 'setup')); }
+  for (const b of document.querySelectorAll('#tools3d button, .u2pop button')) { const s2 = (b.textContent || '').trim(); if (/ريندر|Render|فيديو|Video/.test(s2)) b.classList.toggle('pm-hid', !canDo('design', 'render')); }
   if (!canDo('quote', 'edit')) for (const el of document.querySelectorAll('#view-quote input, #view-quote select, #view-quote textarea')) el.disabled = true;
   if (!canDo('clients', 'contact')) for (const td of document.querySelectorAll('#view-clients td, #view-clients .clcard small, #view-clients .clcard span')) { const s = td.textContent || ''; if (/(\+?\d[\d\s-]{6,})|@|شارع|street/i.test(s) && !td.dataset.pmMasked) { td.dataset.pmMasked = 1; td.textContent = '••••••'; } }
 }
@@ -22651,7 +22702,7 @@ function permApply() {
 { const base = setLock; setLock = function (v) { if (!v && !canDo('design', 'edit')) { toast(t('You do not have permission for this.')); return; } return base.apply(this, arguments); }; }
 // projects: only his own when "every project" is off (the designer name, or the projects he made)
 { const base = LS.get; LS.get = function (k, d) { const v = base.apply(LS, arguments);
-  try { if (k === 'kds.index' && PERM.p && !canDo('projects', 'all') && Array.isArray(v)) { const me = (CLOUD.me && (CLOUD.me.name || CLOUD.me.email)) || '', em = (CLOUD.me && CLOUD.me.email) || ''; return v.filter(x => !x.designer || x.designer === me || x.designer === em || x.by === em); } } catch (e) {}
+  try { if (k === 'kds.index' && PERM.p && !PERM.p.projects && !canDo('projects', 'all') && Array.isArray(v)) { const me = (CLOUD.me && (CLOUD.me.name || CLOUD.me.email)) || '', em = (CLOUD.me && CLOUD.me.email) || ''; return v.filter(x => !x.designer || x.designer === me || x.designer === em || x.by === em); } } catch (e) {}
   return v; }; }
 { const base = saveProject; saveProject = function () { try { if (PERM.p && App.doc && !App.doc.meta.designer) App.doc.meta.designer = (CLOUD.me && (CLOUD.me.name || CLOUD.me.email)) || ''; } catch (e) {} return base.apply(this, arguments); }; }
 
@@ -22671,7 +22722,7 @@ function permDialog(m, done) {
   const ov = h('div', { class: 'modal', onclick: e => { if (e.target === ov) ov.remove(); } }, h('div', { class: 'mbox pmbox' },
     h('h3', null, '🔐 ' + t('Permissions of {e}', { e: m.name || m.email })),
     h('div', { class: 'brow' }, h('small', { class: 'note' }, t('Pages he sees')), h('span', { class: 'grow' }), h('button', { class: 'small', onclick: () => all(true) }, t('All')), h('button', { class: 'small', onclick: () => all(false) }, t('None'))),
-    list,
+    permExtra(P), list,
     h('div', { class: 'mbtns' }, h('button', { class: 'primary', onclick: async () => { try { await sb('members?id=eq.' + m.id, { method: 'PATCH', prefer: 'return=minimal', body: { perms: P } }); m.perms = P; ov.remove(); toast(t('Saved. It applies the next time he opens the program.')); done && done(); } catch (e) { toast(String(e.message || e)); } } }, t('Save')), h('button', { onclick: () => ov.remove() }, t('Cancel')))));
   document.body.append(ov);
 }
@@ -22685,6 +22736,243 @@ function permDialog(m, done) {
   } catch (e) { console.warn(e); }
   return r;
 }; }
+
+// ---------- which projects he sees; the prices everywhere; the client's name, contacts and the delivery details
+addAR({ 'Projects he sees': 'المشاريع اللي يشوفها', 'Every project': 'كل المشاريع', 'Only his own': 'مشاريعه هو بس', 'Chosen projects': 'مشاريع مختارة', 'No projects saved yet.': 'مفيش مشاريع متسجلة لسه.',
+  'Prices': 'الأسعار', 'He sees the prices (everywhere: quote, manufacturing, projects, accessory prices…)': 'يشوف الأسعار (في كل حتة: العرض، التصنيع، المشاريع، أسعار الإكسسوارات…)',
+  'Client details': 'بيانات العميل', 'The client name': 'اسم العميل', 'The client phone, e-mail and address': 'موبايل العميل وإيميله وعنوانه', 'The delivery details': 'بيانات التسليم',
+  'Unticked = hidden from him everywhere.': 'اللي مش متعلّم عليه = مخفي عنه في كل حتة.' });
+const canSeeCust = k => canDo('customer', k);
+const canSeePrice = () => canDo('money', 'prices');
+function permExtra(P) {
+  P.sub = P.sub || {}; P.projects = P.projects || { mode: P.sub.projects && P.sub.projects.all === false ? 'own' : 'all', ids: [] };
+  const tick = (on, fn) => { const c = h('input', { type: 'checkbox', checked: on || null }); c.addEventListener('change', () => fn(c.checked)); return c; };
+  const sub = (g, k) => !(P.sub[g] && P.sub[g][k] === false), setSub = (g, k) => v => { P.sub[g] = P.sub[g] || {}; P.sub[g][k] = v; };
+  const idx = LS.get('kds.index', []) || [];
+  const pj = h('div', { class: 'pmrow pmx' }); const drawPj = () => { pj.textContent = '';
+    pj.append(h('b', null, '📁 ' + t('Projects he sees')), h('div', { class: 'seg fin pmseg' }, [['all', 'Every project'], ['own', 'Only his own'], ['pick', 'Chosen projects']].map(([k, l]) => h('button', { type: 'button', class: P.projects.mode === k ? 'on' : '', onclick: () => { P.projects.mode = k; drawPj(); } }, t(l)))));
+    if (P.projects.mode === 'pick') pj.append(idx.length ? h('div', { class: 'pmsub pmpick' }, idx.map(x => h('label', null, tick((P.projects.ids || []).includes(x.id), v => { P.projects.ids = (P.projects.ids || []).filter(i => i !== x.id); if (v) P.projects.ids.push(x.id); }), h('span', null, (x.name || '—') + (x.customer ? ' · ' + x.customer : ''))))) : h('small', { class: 'note' }, t('No projects saved yet.'))); };
+  drawPj();
+  return h('div', { class: 'pmextra' }, pj,
+    h('div', { class: 'pmrow pmx' }, h('b', null, '💰 ' + t('Prices')), h('div', { class: 'pmsub' }, h('label', null, tick(sub('money', 'prices'), setSub('money', 'prices')), h('span', null, t('He sees the prices (everywhere: quote, manufacturing, projects, accessory prices…)'))))),
+    h('div', { class: 'pmrow pmx' }, h('b', null, '👤 ' + t('Client details')), h('div', { class: 'pmsub' }, [['name', 'The client name'], ['contact', 'The client phone, e-mail and address'], ['delivery', 'The delivery details']].map(([k, l]) => h('label', null, tick(sub('customer', k), setSub('customer', k)), h('span', null, t(l)))))),
+    h('small', { class: 'note' }, t('Unticked = hidden from him everywhere.')));
+}
+// the list of projects
+{ const base = LS.get; LS.get = function (k, d) { const v = base.apply(LS, arguments);
+  try { if (k === 'kds.index' && PERM.p && PERM.p.projects && Array.isArray(v)) { const pp = PERM.p.projects, em = (CLOUD.me && CLOUD.me.email) || '', me = (CLOUD.me && (CLOUD.me.name || CLOUD.me.email)) || '';
+      const mine = x => [me, em, (CLOUD.s && CLOUD.s.name) || ''].filter(Boolean).map(z => z.toLowerCase()).includes(String(x.designer || '').toLowerCase()) || x.by === em;
+      if (pp.mode === 'pick') return v.filter(x => (pp.ids || []).includes(x.id) || mine(x));
+      if (pp.mode === 'own') return v.filter(mine); } } catch (e) {}
+  return v; }; }
+// a project that is not his (the last open one, a link from the clients page): it opens a new empty project instead
+function permProjOk(id) { if (!PERM.p || !PERM.p.projects || PERM.p.projects.mode === 'all' || !id) return true; const ix = LS.get('kds.index', []) || [];
+  if (ix.some(x => x.id === id)) return true; try { return !LS.get('kds.p.' + id, null); } catch (e) { return true; } }
+{ const base = openDoc; openDoc = function (d) { try { if (d && !permProjOk(d.id)) { toast(t('You do not have permission for this.')); return base.call(this, newDoc(companySettings())); } } catch (e) {} return base.apply(this, arguments); }; }
+// covering on the screen (the real data stays as it is and is saved as it is)
+const MASK = '••••••';
+const PRICE_HEAD = /سعر|أسعار|السعر|Price|Total|إجمالي|الإجمالي|تكلف|Cost|المبلغ|Amount|مدفوع|Paid|الباقي|Balance|خصم|Discount|ضريبة|VAT|Tax|عربون|Deposit|قيمة|Value/i;
+function custSecrets() {
+  const out = new Set(), add = s => { s = String(s == null ? '' : s).trim(); if (s.length >= 3) out.add(s); };
+  try { const m = App.doc && App.doc.meta, c = (m && m.customer) || {}, cls = (typeof getClients === 'function' && getClients()) || LS.get('kds.clients', []) || [];
+    if (!canSeeCust('name')) { add(c.name); for (const x of (LS.get('kds.index', []) || [])) add(x.customer); for (const x of cls) add(x.name); }
+    if (!canSeeCust('contact')) { add(c.phone); add(c.email); add(c.address); add(c.mobile); for (const x of cls) { add(x.phone); add(x.email); add(x.address); add(x.mobile); } }
+    if (!canSeeCust('delivery') && m) { const dv = m.delivery; if (dv && typeof dv === 'object') for (const v of Object.values(dv)) add(v); else add(dv);
+      for (const k of Object.keys(m)) if (/deliv|install|taslim/i.test(k) && typeof m[k] === 'string') add(m[k]);
+      for (const x of (LS.get('kds.index', []) || [])) if (x.delivery) add(x.delivery); }
+  } catch (e) {}
+  return [...out].sort((a, b) => b.length - a.length);
+}
+function priceRx() { const cur = (App.doc && App.doc.settings && App.doc.settings.company && App.doc.settings.company.currency || '').trim(); const num = '\\d[\\d,]*(?:\\.\\d+)?';
+  const c = cur ? cur.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : null; return c ? new RegExp('(' + num + '\\s*' + c + ')|(' + c + '\\s*' + num + ')', 'g') : null; }
+function permMask(root) {
+  if (!PERM.p) return; const noPrice = !canSeePrice(), S = custSecrets(); if (!noPrice && !S.length) return;
+  root = root || document.body; const prx = noPrice && priceRx(), money2 = /\b\d{1,3}(?:,\d{3})+(?:\.\d{2})?\b|\b\d+\.\d{2}\b/g;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); const nodes = []; while (w.nextNode()) nodes.push(w.currentNode);
+  for (const n of nodes) { let s = n.nodeValue; if (!s || s.length < 2 || s === MASK) continue; const o = s;
+    for (const x of S) if (s.includes(x)) s = s.split(x).join(MASK);
+    if (noPrice) { if (prx) s = s.replace(prx, MASK);
+      // a money column in a table, or a number next to a price word
+      const cell = n.parentElement && n.parentElement.closest('td,th'); let head = '';
+      if (cell && cell.tagName === 'TD') { const tb = cell.closest('table'), i = cell.cellIndex, th = tb && tb.querySelector('thead tr') ; head = th && th.cells[i] ? th.cells[i].textContent : ''; }
+      const near = (n.parentElement && n.parentElement.closest('.tot,.total,.sum,.qtot,.price,.calcp,.kv,.money')) || null;
+      if (PRICE_HEAD.test(head) || near || PRICE_HEAD.test(s)) s = s.replace(money2, MASK); }
+    if (s !== o) n.nodeValue = s; }
+  for (const el of root.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=range]), textarea')) { if (el.dataset.pmMask) continue; const v = (el.value || '').trim();
+    let hide = !!v && S.some(x => v === x || v.includes(x));
+    if (!hide && noPrice && v) { const lab = (el.closest('label') || el.closest('td') && el.closest('tr') || {}).textContent || ''; const ph = el.placeholder || ''; if (PRICE_HEAD.test(lab) || PRICE_HEAD.test(ph) || /price|cost|disc|total|paid/i.test(el.name || el.id || '')) hide = true; }
+    if (!canSeeCust('delivery') && el.type === 'date' && el.closest('#view-projects,#view-form,#view-brief,#view-specs')) hide = true;
+    if (hide) { el.dataset.pmMask = 1; if (el.type === 'date' || el.type === 'number') el.type = 'text'; el.value = MASK; el.disabled = true; } }
+}
+{ const base = permApply; permApply = function () { const r = base.apply(this, arguments);
+  try { if (PERM.p) { const np = !canSeePrice(); document.body.classList.toggle('pm-noprice', np || !canDo('design', 'prices')); document.body.classList.toggle('pm-nomoney', np);
+      if (np) { for (const k of ['quote', 'accprice']) { const b = [...document.querySelectorAll('#top nav.tabs > button, .u2pop .u2item, #u2tabs button')].filter(x => (x.textContent || '').trim() === t((TABS.find(y => y[0] === k) || [])[1])); b.forEach(x => x.classList.add('pm-hid')); }
+        if (App.tab === 'quote' || App.tab === 'accprice') { App.tab = 'design'; setTimeout(renderAll, 0); } App.calcOn = false; }
+      if (App.doc && !permProjOk(App.doc.id)) { const d = newDoc(companySettings()); setTimeout(() => { try { openDoc(d); renderAll(); } catch (e) {} }, 0); }
+      permMask(); } } catch (e) { console.warn(e); }
+  return r; }; }
+{ let q = 0; new MutationObserver(() => { if (q || !PERM.p) return; q = setTimeout(() => { q = 0; try { permMask(); } catch (e) {} }, 150); }).observe(document.body, { childList: true, subtree: true, characterData: true }); }
+// printing: nothing hidden comes out on paper either (the print views are built in the page, so the cover applies there too)
+{ const base = window.print; window.print = function () { try { permMask(); } catch (e) {} return base.apply(window, arguments); }; }
+
+// ---------- the server applies the rules too (supabase_perms.sql): an employee reads and sends through kds_pull / kds_push,
+// so the server never gives him what is hidden and puts back what he cannot see. Before that file is run, the old way keeps working.
+const permStaff = () => !!(CLOUD.on && CLOUD.ctx && CLOUD.ctx.role === 'staff' && !(CLOUD.me && CLOUD.me.superAdmin));
+const PERM_RPC = { off: false };
+{ const real = sb; sb = async function (path, o) {
+  try {
+    if (permStaff() && !PERM_RPC.off && typeof path === 'string') {
+      const cid = CLOUD.ctx.cid, m = (o && o.method) || 'GET';
+      if (m === 'GET' && path.startsWith('company_data?select=k,v,deleted,updated_at&company_id=eq.' + cid)) {
+        const q = new URLSearchParams(path.split('?')[1]), g = q.get('updated_at'), since = g && g.startsWith('gt.') ? g.slice(3) : null;
+        try { return await real.call(this, 'rpc/kds_pull', { method: 'POST', body: { c: cid, since } }); } catch (e) { if (!permNoRpc(e)) throw e; PERM_RPC.off = true; }
+      } else if (m === 'POST' && path.startsWith('company_data?on_conflict=') && o && o.body) {
+        const rows = [].concat(o.body).filter(r => r.company_id === cid).map(r => ({ k: r.k, v: r.v, deleted: !!r.deleted }));
+        if (rows.length === [].concat(o.body).length) { try { await real.call(this, 'rpc/kds_push', { method: 'POST', body: { c: cid, rows } }); return null; } catch (e) { if (!permNoRpc(e)) throw e; PERM_RPC.off = true; } }
+      }
+    }
+  } catch (e) { throw e; }
+  return real.apply(this, arguments);
+}; }
+function permNoRpc(e) { return /kds_pull|kds_push|Could not find the function|PGRST202|404/i.test(String(e && e.message || e)); }
+// when his rules change, what this device kept from before is cleared and fetched again (so nothing hidden stays here)
+const permSigKey = () => 'kds.cloud.permsig.' + (CLOUD.ctx ? CLOUD.ctx.cid : '');
+function permSig() { return permStaff() ? JSON.stringify((PERM.p) || {}) : ''; }
+function permNeedsPurge() { if (!permStaff()) return false; let old = null; try { old = localStorage.getItem(permSigKey()); } catch (e) {} return old !== permSig(); }
+function permPurge() {
+  const pre = CLOUD.ns; if (!pre) return;
+  const wasSaved = App.doc && App.doc.id && !!LS.get('kds.p.' + App.doc.id, null);
+  for (const raw of lsAllKeys()) { if (!raw || !raw.startsWith(pre)) continue; const k = 'kds.' + raw.slice(pre.length); if (syncable(k) || k === 'kds.draft' || k === 'kds.current') try { localStorage.removeItem(raw); } catch (e) {} }
+  try { localStorage.removeItem(syncPullKey()); localStorage.setItem(permSigKey(), permSig()); } catch (e) {}
+  return wasSaved;
+}
+{ const base = syncNow; syncNow = async function (full) {
+  if (syncOn() && permNeedsPurge()) {
+    try { await syncPush(); } catch (e) {}
+    if (!SYNC.q.size) { const was = permPurge(); full = true; const r = await base.call(this, full);
+      try { if (was && App.doc && !(LS.get('kds.index', []) || []).some(x => x.id === App.doc.id)) { App.dirty = false; openDoc(newDoc(companySettings())); } renderAll(); } catch (e) {}
+      return r; }
+  }
+  return base.apply(this, arguments);
+}; }
+// a field the server emptied is shown covered and closed too
+{ const base = permMask; permMask = function (root) { base.apply(this, arguments);
+  try { if (!PERM.p) return; const v = document.getElementById('view-projects'); if (!v) return;
+    const hide = new Set(); if (!canSeeCust('name')) hide.add(t('Customer name')); if (!canSeeCust('contact')) ['Phone', 'Email', 'Address'].forEach(x => hide.add(t(x))); if (!canSeeCust('delivery')) ['Delivery date', 'Measurements date'].forEach(x => hide.add(t(x)));
+    for (const lab of v.querySelectorAll('label')) { const s = lab.querySelector('span,small'); if (!s || !hide.has((s.textContent || '').trim())) continue; const el = lab.querySelector('input,textarea'); if (!el || el.dataset.pmMask) continue; el.dataset.pmMask = 1; if (el.type === 'date' || el.type === 'tel' || el.type === 'email') el.type = 'text'; el.value = MASK; el.disabled = true; }
+  } catch (e) {} }; }
+
+// =====================================================================
+// The super admin's page: the companies first (each one opens its profile: details, users and their permissions, projects),
+// the shared library under them, the program's name and logo last. A 🏠 Home button on every page goes back to the main page.
+// =====================================================================
+addAR({
+  'Home': 'الرئيسية', 'Back to the main page': 'رجوع للصفحة الرئيسية', 'Companies': 'الشركات', 'Company profile': 'بروفايل الشركة', 'Enter the company': 'ادخل الشركة',
+  'Users of the company': 'مستخدمين الشركة', 'Add a user': 'إضافة مستخدم', 'Remove': 'إزالة', 'Projects on the server': 'المشاريع على السيرفر', 'Stopped': 'موقوفة', 'Active': 'شغالة',
+  'Remove {e} from the company?': 'تشيل {e} من الشركة؟', 'He will not be able to open this company any more.': 'مش هيقدر يفتح الشركة دي تاني.', 'Search a company': 'دوّر على شركة',
+  'The details': 'البيانات', 'Permissions': 'الصلاحيات', 'Users': 'المستخدمين', 'Admin': 'أدمن', 'Staff': 'موظف', 'Last change': 'آخر تعديل', 'All companies': 'كل الشركات',
+  'Write the e-mail.': 'اكتب الإيميل.', 'Stopped users cannot sign in to this company.': 'المستخدم الموقوف مش بيقدر يدخل الشركة.', 'Users limit reached.': 'وصلت للحد الأقصى من المستخدمين.',
+});
+const SUP = { q: '' };
+
+gateSuper = async function () {
+  gateShow(h('p', { class: 'cgsub' }, t('Loading…'))); document.querySelector('#cloudgate .cgbox')?.classList.add('cgwide');
+  let cos = [], mem = [];
+  try { [cos, mem] = await Promise.all([sb('companies?select=*&order=created_at'), sb('members?select=id,company_id,email,name,role,active,perms')]); }
+  catch (e) { gateShow(gateMsg(String(e.message || e), 'bad'), h('button', { onclick: cloudSignOut }, t('Sign out'))); return; }
+  SUP.cos = cos; SUP.mem = mem;
+  const grid = h('div', { class: 'supgrid' });
+  const drawGrid = () => { grid.textContent = ''; const q = SUP.q.trim().toLowerCase();
+    const list = cos.filter(c => !q || (c.name || '').toLowerCase().includes(q) || mem.some(m => m.company_id === c.id && m.email.includes(q)));
+    for (const c of list) { const ms = mem.filter(m => m.company_id === c.id), admins = ms.filter(m => m.role === 'admin').map(m => m.email);
+      grid.append(h('button', { type: 'button', class: 'supco' + (c.active ? '' : ' off'), onclick: () => supProfile(c.id) },
+        h('img', { src: coLogo(c.logo) || GATE_LOGO, alt: '' }), h('b', null, c.name),
+        h('small', { dir: 'ltr' }, admins[0] || t('no admin yet')),
+        h('span', { class: 'supmeta' }, h('i', null, '👥 ' + ms.length + ' / ' + c.max_users), h('i', { class: c.active ? 'ok' : 'bad' }, c.active ? t('Active') : t('Stopped'))))); }
+    grid.append(h('button', { type: 'button', class: 'supco supadd', onclick: () => gateCompanyEdit(null, []) }, h('span', null, '+'), h('b', null, t('Add a company')))); };
+  drawGrid();
+  const search = h('input', { type: 'search', placeholder: '🔍 ' + t('Search a company'), value: SUP.q }); search.addEventListener('input', () => { SUP.q = search.value; drawGrid(); });
+  // the program's name and logo (moved to the end)
+  const P = CLOUD.platform || {};
+  const pfLogo = h('img', { class: 'cglogo', src: P.logo || YOMAS_LOGO, alt: '' }), pfName = h('input', { value: P.name || '', placeholder: t('Kitchen Design Studio') }); let newLogo = null;
+  const savePf = async () => { try { await sb('platform?id=eq.1', { method: 'PATCH', body: { name: pfName.value.trim() || null, logo: newLogo != null ? newLogo : P.logo, updated_at: new Date().toISOString() } }); CLOUD.platform = Object.assign({}, P, { name: pfName.value.trim(), logo: newLogo != null ? newLogo : P.logo }); cloudKeepPf(); toast(t('Saved')); } catch (e) { toast(String(e.message || e)); } };
+  const lib = h('section', { class: 'cgcard platlib' }, h('p', { class: 'cgsub' }, t('Loading…')));
+  gateShow(h('div', { class: 'suphead' }, h('p', { class: 'cgsub' }, '★ ' + t('Super admin'), ' · ', h('b', { dir: 'ltr' }, CLOUD.me.email)), h('span', { class: 'grow' }), h('button', { class: 'small linkbtn', onclick: cloudSignOut }, t('Sign out'))),
+    h('section', { class: 'cgcard' }, h('div', { class: 'cgrow' }, h('h3', null, '🏢 ' + t('Companies') + ` (${cos.length})`), h('span', { class: 'grow' }), search), grid),
+    lib,
+    h('section', { class: 'cgcard' }, h('h3', null, t('Your program')), h('div', { class: 'cgpf' }, pfLogo, h('div', { class: 'cgcol' }, h('label', null, t('Program name')), pfName,
+      h('div', { class: 'cgrow' }, h('button', { class: 'small', onclick: () => pickLogo(u => { newLogo = u; pfLogo.src = u; }) }, '🖼 ' + t('Change the logo')), h('button', { class: 'small primary', onclick: savePf }, t('Save')))))));
+  document.querySelector('#cloudgate .cgbox')?.classList.add('cgwide');
+  try { await platFetch(); lib.replaceWith(platLibrarySection()); } catch (e) { lib.textContent = ''; lib.append(h('h3', null, '📚 ' + t('Shared library (all companies)')), gateMsg(platErr(e), 'bad')); }
+};
+
+// ---------- one company's profile
+async function supProfile(id) {
+  const c = (SUP.cos || []).find(x => x.id === id); if (!c) { gateSuper(); return; }
+  const ms = () => (SUP.mem || []).filter(m => m.company_id === id);
+  let logo = c.logo || '';
+  const img = h('img', { class: 'cglogo suplogo', src: coLogo(logo) || GATE_LOGO, alt: '' });
+  const inp = (v, ph, o = {}) => h('input', Object.assign({ value: v ?? '', placeholder: ph || '' }, o));
+  const f = { name: inp(c.name, t('Company name')), phone: inp(c.phone, t('Phone'), { dir: 'ltr' }), email: inp(c.email, t('E-mail'), { dir: 'ltr', type: 'email' }), address: inp(c.address, t('Address')),
+    max: inp(c.max_users, '', { type: 'number', min: 1 }), plan: h('select', null, ['trial', 'free', 'paid'].map(p => h('option', { value: p, selected: c.plan === p || null }, t(p)))),
+    active: h('input', { type: 'checkbox', checked: c.active || null }) };
+  const lab = (l, e) => h('label', { class: 'cgf' }, h('span', null, t(l)), e);
+  const save = async () => { const body = { name: f.name.value.trim(), logo: logo || null, phone: f.phone.value.trim(), email: f.email.value.trim(), address: f.address.value.trim(), max_users: Math.max(1, +f.max.value || 5), plan: f.plan.value, active: f.active.checked };
+    if (!body.name) { toast(t('Write the company name.')); return; }
+    try { await sb('companies?id=eq.' + id, { method: 'PATCH', body }); Object.assign(c, body); toast(t('Saved')); supProfile(id); } catch (e) { toast(String(e.message || e)); } };
+  // the users
+  const users = h('div', { class: 'supusers' });
+  const drawUsers = () => { users.textContent = '';
+    for (const m of ms()) {
+      const role = h('select', null, [['admin', 'Admin'], ['staff', 'Staff']].map(([v, l]) => h('option', { value: v, selected: m.role === v || null }, t(l))));
+      role.addEventListener('change', async () => { try { await sb('members?id=eq.' + m.id, { method: 'PATCH', prefer: 'return=minimal', body: { role: role.value } }); m.role = role.value; toast(t('Saved')); drawUsers(); } catch (e) { toast(String(e.message || e)); role.value = m.role; } });
+      const act = h('input', { type: 'checkbox', checked: m.active !== false || null, title: t('Stopped users cannot sign in to this company.') });
+      act.addEventListener('change', async () => { try { await sb('members?id=eq.' + m.id, { method: 'PATCH', prefer: 'return=minimal', body: { active: act.checked } }); m.active = act.checked; toast(t('Saved')); drawUsers(); } catch (e) { toast(String(e.message || e)); } });
+      users.append(h('div', { class: 'supuser' + (m.active === false ? ' off' : '') }, h('span', { class: 'uav' }, [...(m.name || m.email)][0].toUpperCase()),
+        h('div', { class: 'grow' }, h('b', null, m.name || m.email.split('@')[0]), h('small', { dir: 'ltr' }, m.email)), role,
+        h('label', { class: 'supact' }, act, h('span', null, t('Active'))),
+        m.role === 'staff' ? h('button', { class: 'small', onclick: () => permDialog(m, drawUsers) }, '🔐 ' + t('Permissions')) : h('span', { class: 'supsp' }),
+        h('button', { class: 'small danger', onclick: async () => { if (await ask(t('Remove {e} from the company?', { e: m.email }), t('He will not be able to open this company any more.'), [{ label: t('Remove'), value: 'y', danger: true }, { label: t('Cancel'), value: 'n' }]) !== 'y') return;
+          try { await sb('members?id=eq.' + m.id, { method: 'DELETE', prefer: 'return=minimal' }); SUP.mem = SUP.mem.filter(x => x.id !== m.id); drawUsers(); } catch (e) { toast(String(e.message || e)); } } }, '🗑')));
+    }
+    const ne = inp('', 'name@gmail.com', { dir: 'ltr', type: 'email' }), nn = inp('', t('Name')), nr = h('select', null, [['staff', 'Staff'], ['admin', 'Admin']].map(([v, l]) => h('option', { value: v }, t(l))));
+    users.append(h('div', { class: 'supuser supnew' }, ne, nn, nr, h('button', { class: 'small primary', onclick: async () => { const e = ne.value.trim().toLowerCase(); if (!e) { toast(t('Write the e-mail.')); return; }
+      try { const r = await sb('members', { method: 'POST', prefer: 'return=representation', body: { company_id: id, email: e, name: nn.value.trim() || null, role: nr.value } }); SUP.mem.push(r[0]); drawUsers(); toast(t('Saved')); }
+      catch (er) { toast(/limit|حد/i.test(String(er.message)) ? t('Users limit reached.') : String(er.message || er)); } } }, '+ ' + t('Add a user'))));
+  };
+  drawUsers();
+  const stats = h('small', { class: 'cgsub' }, '…');
+  gateShow(
+    h('div', { class: 'suphead' }, h('button', { class: 'small', onclick: () => gateSuper() }, (App.lang === 'ar' ? '→ ' : '← ') + t('All companies')), h('span', { class: 'grow' }), h('button', { class: 'small primary', onclick: () => cloudEnter(c, 'super') }, '🚪 ' + t('Enter the company'))),
+    h('section', { class: 'cgcard supprof' }, h('div', { class: 'cgpf' }, img, h('div', { class: 'cgcol' }, h('h2', null, c.name), h('span', { class: 'supmeta' }, h('i', { class: c.active ? 'ok' : 'bad' }, c.active ? t('Active') : t('Stopped')), h('i', null, '👥 ' + ms().length + ' / ' + c.max_users), h('i', null, t(c.plan || 'trial'))), stats,
+      h('div', { class: 'cgrow' }, h('button', { class: 'small', onclick: () => pickLogo(u => { logo = u; img.src = u; }) }, '🖼 ' + t('Company logo')), logo ? h('button', { class: 'small linkbtn', onclick: () => { logo = ''; img.src = GATE_LOGO; } }, t('Remove')) : null)))),
+    h('section', { class: 'cgcard' }, h('h3', null, '✎ ' + t('The details')),
+      h('div', { class: 'cggrid' }, lab('Company name', f.name), lab('Phone', f.phone), lab('E-mail', f.email), lab('Address', f.address), lab('Users limit', f.max), lab('Plan', f.plan), h('label', { class: 'cgf chk' }, f.active, h('span', null, t('Active')))),
+      h('div', { class: 'cgrow' }, h('button', { class: 'primary', onclick: save }, t('Save')))),
+    h('section', { class: 'cgcard' }, h('h3', null, '👥 ' + t('Users of the company')), users));
+  document.querySelector('#cloudgate .cgbox')?.classList.add('cgwide');
+  try { const r = await sb('company_data?select=k,updated_at&company_id=eq.' + id + '&k=like.kds.p.*&deleted=is.false&order=updated_at.desc'); const n = (r || []).length;
+    stats.textContent = '📁 ' + t('Projects on the server') + ': ' + n + (n ? ' · ' + t('Last change') + ': ' + new Date(r[0].updated_at).toLocaleString('en-GB') : ''); } catch (e) { stats.textContent = ''; }
+}
+
+// ---------- 🏠 Home on every page: the super admin goes back to his page, everyone else to the start screen
+async function goHome() {
+  try { if (App.dirty && typeof confirmLeave === 'function' && !(await confirmLeave())) return; } catch (e) {}
+  if (CLOUD.on && CLOUD.me && CLOUD.me.superAdmin) { try { localStorage.removeItem('kds.cloud.ctx'); } catch (e) {} location.reload(); return; }
+  FLOW.sum = null; FLOW.mode = null; startFlow('choose');
+}
+const homeBtn = cls => h('button', { type: 'button', class: 'small homebtn ' + (cls || ''), title: t('Back to the main page'), onclick: goHome }, '🏠 ' + t('Home'));
+{ const base = renderFlow; renderFlow = function () { const r = base.apply(this, arguments);
+  try { const S = FLOW.step, head = document.querySelector('#flow .fhead'); const isHome = S === 'choose' && !(CLOUD.on && CLOUD.me && CLOUD.me.superAdmin);
+    if (head && !head.querySelector('.homebtn') && S !== 'splash' && S !== 'company' && S !== 'user' && !isHome) { const at = head.querySelector('.fexit'); at ? at.before(homeBtn()) : head.append(homeBtn()); } } catch (e) {}
+  return r; }; }
+{ const base = renderTop; renderTop = function () { const r = base.apply(this, arguments);
+  try { for (const b of document.querySelectorAll('#top button.tb[title]')) if (b.title === t('Start screen') && !b.dataset.home) { b.dataset.home = 1; b.title = t('Back to the main page'); b.onclick = e => { e.preventDefault(); e.stopPropagation(); goHome(); }; b.classList.add('hometb'); b.append(h('span', { class: 'homelab' }, t('Home'))); } } catch (e) {}
+  return r; }; }
+// the start screen of a company, for the super admin: a way back to his page
+{ const base = renderFlow; renderFlow = function () { const r = base.apply(this, arguments);
+  try { if (FLOW.step === 'choose' && CLOUD.on && CLOUD.me && CLOUD.me.superAdmin) { const head = document.querySelector('#flow .fhead'); const hb = head && head.querySelector('.homebtn'); if (hb) hb.textContent = '★ ' + t('Super admin panel'); } } catch (e) {}
+  return r; }; }
 
 </script>
 </body>
