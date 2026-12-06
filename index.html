@@ -22779,7 +22779,9 @@ function permProjOk(id) { if (!PERM.p || !PERM.p.projects || PERM.p.projects.mod
 // covering on the screen (the real data stays as it is and is saved as it is)
 const MASK = '••••••';
 const PRICE_HEAD = /سعر|أسعار|السعر|Price|Total|إجمالي|الإجمالي|تكلف|Cost|المبلغ|Amount|مدفوع|Paid|الباقي|Balance|خصم|Discount|ضريبة|VAT|Tax|عربون|Deposit|قيمة|Value/i;
-function custSecrets() {
+const CSEC = { at: 0, v: [] };
+function custSecrets() { if (Date.now() - CSEC.at < 3000) return CSEC.v; CSEC.at = Date.now(); return (CSEC.v = custSecrets0()); }
+function custSecrets0() {
   const out = new Set(), add = s => { s = String(s == null ? '' : s).trim(); if (s.length >= 3) out.add(s); };
   try { const m = App.doc && App.doc.meta, c = (m && m.customer) || {}, cls = (typeof getClients === 'function' && getClients()) || LS.get('kds.clients', []) || [];
     if (!canSeeCust('name')) { add(c.name); for (const x of (LS.get('kds.index', []) || [])) add(x.customer); for (const x of cls) add(x.name); }
@@ -22818,7 +22820,9 @@ function permMask(root) {
       if (App.doc && !permProjOk(App.doc.id)) { const d = newDoc(companySettings()); setTimeout(() => { try { openDoc(d); renderAll(); } catch (e) {} }, 0); }
       permMask(); } } catch (e) { console.warn(e); }
   return r; }; }
-{ let q = 0; new MutationObserver(() => { if (q || !PERM.p) return; q = setTimeout(() => { q = 0; try { permMask(); } catch (e) {} }, 150); }).observe(document.body, { childList: true, subtree: true, characterData: true }); }
+const permMaskNeeded = () => PERM.p && ((PERM.p.sub && (PERM.p.sub.customer && Object.values(PERM.p.sub.customer).includes(false))) || !canSeePrice());
+{ let q = 0; new MutationObserver(ms => { if (q || !permMaskNeeded()) return; if (ms.every(m => m.target && m.target.closest && m.target.closest('#g3d,#c2d,#c3d,canvas,#savestate,.toast,#toast'))) return;
+  q = setTimeout(() => { q = 0; try { permMask(); } catch (e) {} }, 400); }).observe(document.body, { childList: true, subtree: true, characterData: true }); }
 // printing: nothing hidden comes out on paper either (the print views are built in the page, so the cover applies there too)
 { const base = window.print; window.print = function () { try { permMask(); } catch (e) {} return base.apply(window, arguments); }; }
 
@@ -22924,12 +22928,12 @@ addAR({ 'Only chosen projects': 'مشاريع مختارة', 'Done': 'تمام' 
   return r; }; }
 
 // ---------- the start screen shows the projects as soon as they arrive from the server (it may open before the first sync ends)
-addAR({ 'Fetching your projects from the server…': 'بيجيب مشاريعك من السيرفر…' });
+addAR({ 'Fetching your projects from the server…': 'بيجيب مشاريعك من السيرفر…', 'Could not fetch the projects from the server:': 'مقدرش يجيب المشاريع من السيرفر:' });
 function flowRefreshProjects() { try { if (document.querySelector('#flow') && FLOW.step === 'choose') renderFlow(); } catch (e) {} }
 { const base = syncRefreshUI; syncRefreshUI = function () { const r = base.apply(this, arguments); flowRefreshProjects(); return r; }; }
 { const base = syncNow; syncNow = async function () { const r = await base.apply(this, arguments); flowRefreshProjects(); return r; }; }
 { const base = renderFlow; renderFlow = function () { const r = base.apply(this, arguments);
-  try { if (FLOW.step === 'choose' && CLOUD.on && CLOUD.ctx && !SYNC.last && !(LS.get('kds.index', []) || []).length) { const at = document.querySelector('#fopen'); if (at && !at.querySelector('.fetching')) at.prepend(h('p', { class: 'note fetching' }, '⟳ ' + t('Fetching your projects from the server…'))); } } catch (e) {}
+  try { if (FLOW.step === 'choose' && CLOUD.on && CLOUD.ctx && !(LS.get('kds.index', []) || []).length && (!SYNC.last || SYNC.state === 'err')) { const at = document.querySelector('#fopen'); if (at && !at.querySelector('.fetching')) at.prepend(h('p', { class: 'note fetching' + (SYNC.state === 'err' ? ' bad' : '') }, SYNC.state === 'err' ? '⚠ ' + t('Could not fetch the projects from the server:') + ' ' + (SYNC.err || '') : '⟳ ' + t('Fetching your projects from the server…'))); } } catch (e) {}
   return r; }; }
 // his rules changed: clear this device's copy BEFORE the first fetch, so the first fetch is a full one (nothing waiting to be sent)
 { const base = cloudOpen; cloudOpen = function () {
