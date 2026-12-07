@@ -4818,7 +4818,7 @@ function saveProject() {
   const idx = LS.get('kds.index', []).filter(x => x.id !== d.id);
   let total = null;
   try { total = quote(d, mfg()).total; } catch (e) { }
-  idx.unshift({ delivery: d.meta.delivery || '', designer: d.meta.designer || '', id: d.id, name: d.meta.name, customer: d.meta.customer.name, status: d.meta.status, modified: d.meta.modified, total, cur: d.settings.company.currency });
+  idx.unshift({ delivery: d.meta.delivery || '', designer: d.meta.designer || '', by: d.meta.by || '', id: d.id, name: d.meta.name, customer: d.meta.customer.name, status: d.meta.status, modified: d.meta.modified, total, cur: d.settings.company.currency });
   LS.set('kds.index', idx);
   LS.set('kds.current', d.id);
   App.dirty = false; saveDraft();
@@ -15125,6 +15125,20 @@ function fdKids(fd, n, r) {
   if (s.o === 'v') { const x = r.x0 + s.p; return [{ x0: r.x0, x1: x - t / 2, y0: r.y0, y1: r.y1 }, { x0: x + t / 2, x1: r.x1, y0: r.y0, y1: r.y1 }]; }
   const y = r.y0 + s.p; return [{ x0: r.x0, x1: r.x1, y0: r.y0, y1: y - t / 2 }, { x0: r.x0, x1: r.x1, y0: y + t / 2, y1: r.y1 }];
 }
+// fronts: a big front on a group of cells (n.F on a split) covers every cell under it
+function fdFrontsList(fd) { const L = []; const go = (n, r, cov) => { if (n.s && n.F && !cov) { L.push({ n: { f: n.F, hinge: n.Fh, grp: n }, r, g: true }); cov = true; }
+    if (n.s) { const [ra, rb] = fdKids(fd, n, r); go(n.s.a, ra, cov); go(n.s.b, rb, cov); } else if (!cov && n.f && n.f !== 'none') L.push({ n, r }); };
+  go(fd.root, fdRect(fd), false); return L; }
+function fdParents(fd) { const P = new Map(); const go = n => { if (n.s) { P.set(n.s.a, n); P.set(n.s.b, n); go(n.s.a); go(n.s.b); } }; go(fd.root); return P; }
+function fdCoverOf(fd, leaf) { const P = fdParents(fd); let x = P.get(leaf), top = null; while (x) { if (x.F) top = x; x = P.get(x); } return top; }
+// fill a cell with cnt equal parts: 'h' shelves, 'v' partitions, 'drawer' drawers (cnt drawers = cnt-1 boards)
+function fdFill(fd, n, r, kind, cnt) {
+  const o = kind === 'v' ? 'v' : 'h', parts = kind === 'drawer' ? cnt : cnt + 1, t = fd.t, L = o === 'v' ? r.x1 - r.x0 : r.y1 - r.y0;
+  const sp = (L - (parts - 1) * t) / parts; if (parts < 2 || sp < 40) return false;
+  const f0 = kind === 'drawer' ? 'drawer' : (n.f === 'door2' ? 'door' : (n.f || 'none')), c0 = n.c;
+  const build = k => { if (k <= 1) { const lf = { f: f0 }; if (c0 && kind !== 'drawer') lf.c = c0; return lf; } const a = { f: f0 }; if (c0 && kind !== 'drawer') a.c = c0; return { s: { o, p: sp + t / 2, a, b: build(k - 1) } }; };
+  const nn = build(parts); delete n.f; delete n.c; n.s = nn.s; return true;
+}
 const fdLeaves = fd => { const L = []; fdWalk(fd, (n, r) => { if (!n.s) L.push({ n, r }); }); return L; };
 const fdSplits = fd => { const L = []; fdWalk(fd, (n, r) => { if (n.s) L.push({ n, r }); }); return L; };
 function fdLeafAt(fd, x, y) { return fdLeaves(fd).find(({ r }) => x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1) || null; }
@@ -15163,8 +15177,14 @@ function fdFaces(out, it, fd, col) {
   let ci = 0; for (const { n, r } of fdLeaves(fd)) { ci++; if (n.c) try { fdContentFaces(out, it, n.c, r, dh, fd, ci); } catch (e) { console.warn(e); } }
   // fronts: each covers its cell and half of the panels around it (all of an outer panel)
   const ang = clamp(it.openAngle != null ? it.openAngle : (App.doc && App.doc.view && App.doc.view.doorAngle) || 0, 0, 110), g = 1.5;
-  for (const { n, r } of fdLeaves(fd)) {
-    if (!n.f || n.f === 'none') continue;
+  const hs = fd.handle || 'bar';
+  // a handle of the chosen shape: u = across, z = up; vert = on a door (upright), else across (drawer / flap)
+  const handle = (u, z, vert, span) => { if (M.handle === 'none' || hs === 'none') return; const HM = { metal: true, gloss: 60 };
+    if (hs === 'knob') { bx(u - 14, u + 14, dh + 18, dh + 40, z - 14, z + 14, hc, HM); return; }
+    if (hs === 'edge') { const L = Math.min(span * .6, 400); if (vert) bx(u - 4, u + 4, dh + 18, dh + 30, z - L / 2, z + L / 2, hc, HM); else bx(u - L / 2, u + L / 2, dh + 18, dh + 30, z - 4, z + 4, hc, HM); return; }
+    const L = hs === 'long' ? Math.min(span * .7, vert ? 900 : 700) : vert ? 120 : 140;
+    if (vert) bx(u - 6, u + 6, dh + 18, dh + 42, z - L / 2, z + L / 2, hc, HM); else bx(u - L / 2, u + L / 2, dh + 18, dh + 40, z - 6, z + 6, hc, HM); };
+  for (const { n, r } of fdFrontsList(fd)) {
     const ext = (v, lim, full) => Math.abs(v - lim) < .5 ? full : t / 2;
     const u0 = r.x0 - ext(r.x0, t, t) + g, u1 = r.x1 + ext(r.x1, W - t, t) - g, z0 = r.y0 - ext(r.y0, k + t, t) + g, z1 = r.y1 + ext(r.y1, H - t, t) - g;
     const leaf = (a, b, hingeU, handleU) => {
@@ -15173,12 +15193,15 @@ function fdFaces(out, it, fd, col) {
       else bx(a, b, dh, dh + 18, z0, z1, door, od);
       const hz = n.f === 'flap' ? null : (r.y0 + r.y1) / 2 > 1100 ? Math.max(z0 + 60, Math.min(z1 - 60, z0 + 120)) : Math.min(z1 - 60, Math.max(z0 + 60, z1 - 120));
       if (n.f === 'flap') bx((a + b) / 2 - 60, (a + b) / 2 + 60, dh + 18, dh + 40, z0 + 30, z0 + 42, hc, { metal: true, gloss: 60 });
-      else if (M.handle !== 'none') bx(handleU - 6, handleU + 6, dh + 18, dh + 42, hz - 60, hz + 60, hc, { metal: true, gloss: 60 });
+      else handle(handleU, hs === 'long' || hs === 'edge' ? (z0 + z1) / 2 : hz, true, z1 - z0);
+      // the hinges: plates on the back of the door, on its hinge side
+      if (hingeU != null && n.f !== 'flap') { const nh = Math.max(2, typeof hingeCount === 'function' ? hingeCount(z1 - z0) : 2), u = hingeU === a ? a + 22 : b - 57;
+        for (let i = 0; i < nh; i++) { const zc = nh === 1 ? (z0 + z1) / 2 : z0 + 100 + i * (z1 - z0 - 200) / (nh - 1); bx(u, u + 35, dh - 12, dh, zc - 25, zc + 25, '#a3a8ad', { metal: true, gloss: 50 }); } }
       if (ang > 1 && hingeU != null) swingLeaf(out, i0, it, { u: hingeU, v: dh }, { u: hingeU === a ? b : a, v: dh }, { u: 0, v: 1 }, ang);
       if (ang > 1 && n.f === 'flap') { const sub = out.splice(i0), ph = ang * Math.PI / 180; rotFaces(sub, 0, it, () => true, q => ({ u: q.u, v: dh + (q.v - dh) * Math.cos(ph) + (q.z - z1) * Math.sin(ph), z: z1 - (q.v - dh) * Math.sin(ph) + (q.z - z1) * Math.cos(ph) })); out.push(...sub); }
     };
     if (n.f === 'door2') { const m = (u0 + u1) / 2; leaf(u0, m - g / 2, u0, m - 40); leaf(m + g / 2, u1, u1, m + 40); }
-    else if (n.f === 'drawer') { const i0 = out.length; bx(u0, u1, dh, dh + 18, z0, z1, door, od); if (M.handle !== 'none') bx((u0 + u1) / 2 - 70, (u0 + u1) / 2 + 70, dh + 18, dh + 40, (z0 + z1) / 2 - 6, (z0 + z1) / 2 + 6, hc, { metal: true, gloss: 60 });
+    else if (n.f === 'drawer') { const i0 = out.length; bx(u0, u1, dh, dh + 18, z0, z1, door, od); handle((u0 + u1) / 2, hs === 'edge' ? z1 - 20 : (z0 + z1) / 2, false, u1 - u0);
       // the drawer box, pulled out when the unit is opened
       bx(r.x0 + 12, r.x1 - 12, -dh + 40, dh, r.y0 + 10, Math.min(r.y1 - 15, r.y0 + 10 + Math.max(60, (r.y1 - r.y0) * .7)), mix(body, '#000000', .08), ob);
       if (ang > 1) { const dv = (it.d - 80) * Math.min(1, ang / 90) * .75, sub = out.splice(i0); rotFaces(sub, 0, it, () => true, q => ({ u: q.u, v: q.v + dv, z: q.z })); out.push(...sub); } }
@@ -15206,7 +15229,7 @@ function fdFaces(out, it, fd, col) {
   const F = Object.assign({}, fd, { W, H, D: Dd });
   fdWalk(F, (n, r) => { if (!n.s) return; if (n.s.o === 'v') push('Partition', cm, r.y1 - r.y0, Dd - 8, 1, { L1: eC }); else push('Shelf', cm, r.x1 - r.x0, Dd - 8, 1, { L1: eC }); });
   const all = { L1: eF, L2: eF, W1: eF, W2: eF };
-  for (const { n, r } of fdLeaves(F)) {
+  for (const { n, r } of fdFrontsList(F)) {
     const fw = r.x1 - r.x0 + t - 3, fh = r.y1 - r.y0 + t - 3;
     if (n.f === 'door' || n.f === 'glass') { push('Door', fm, fh, fw, 1, all); addHw('hinge', hingeCount(fh)); addHw('handle', 1); if (n.f === 'glass') addHw('glassdoor', 1); }
     else if (n.f === 'door2') { push('Door', fm, fh, fw / 2 - 1.5, 2, all); addHw('hinge', hingeCount(fh) * 2); addHw('handle', 2); }
@@ -15283,18 +15306,31 @@ function stepFdBox(box) {
     let s = `<svg viewBox="0 0 ${Wp} ${Hp}" width="100%" style="max-height:640px" xmlns="http://www.w3.org/2000/svg"><rect x="${X(0)}" y="${Y(H)}" width="${W * sc}" height="${H * sc}" fill="${col.body}" stroke="#333" stroke-width="1.2"/>`;
     const inner = fdRect(fd); s += `<rect x="${X(inner.x0)}" y="${Y(inner.y1)}" width="${(inner.x1 - inner.x0) * sc}" height="${(inner.y1 - inner.y0) * sc}" fill="#faf9f6" stroke="#666" stroke-width=".8"/>`;
     if (fd.kick) s += `<rect x="${X(fd.t)}" y="${Y(fd.kick)}" width="${(W - 2 * fd.t) * sc}" height="${fd.kick * sc}" fill="${shade(col.body, .8)}"/>`;
-    for (const { n, r } of fdLeaves(fd)) {
-      const sel = FDE.sel && FDE.sel.leaf === n;
-      if (n.f && n.f !== 'none') {
+    const hs = fd.handle || 'bar';
+    const hdl = (xc, yc, vert, len) => { if (hs === 'none') return ''; if (hs === 'knob') return `<circle cx="${xc}" cy="${yc}" r="3.5" fill="#555"/>`; const L = hs === 'long' ? len * .6 : hs === 'edge' ? len * .45 : 36;
+      return vert ? `<line x1="${xc}" y1="${yc - L / 2}" x2="${xc}" y2="${yc + L / 2}" stroke="#555" stroke-width="${hs === 'edge' ? 2 : 3}" stroke-linecap="round"/>` : `<line x1="${xc - L / 2}" y1="${yc}" x2="${xc + L / 2}" y2="${yc}" stroke="#555" stroke-width="${hs === 'edge' ? 2 : 3}" stroke-linecap="round"/>`; };
+    const frontSvg = (n, r) => {
         const x0 = X(r.x0) + 3, y0 = Y(r.y1) + 3, w = (r.x1 - r.x0) * sc - 6, hh = (r.y1 - r.y0) * sc - 6, dc = n.f === 'glass' ? 'rgba(160,200,215,.45)' : col.door + 'cc';
         s += `<rect x="${x0}" y="${y0}" width="${w}" height="${hh}" fill="${dc}" stroke="#555" stroke-width=".8" rx="2"/>`;
         if (n.f === 'door2') s += `<line x1="${x0 + w / 2}" y1="${y0}" x2="${x0 + w / 2}" y2="${y0 + hh}" stroke="#555"/>`;
         const hl = (n.hinge || 'L') === 'L';
         if (n.f === 'door' || n.f === 'glass') s += `<polyline points="${hl ? x0 + w : x0},${y0} ${hl ? x0 : x0 + w},${y0 + hh / 2} ${hl ? x0 + w : x0},${y0 + hh}" fill="none" stroke="#999" stroke-dasharray="4 3"/>`;
         if (n.f === 'door2') s += `<polyline points="${x0 + w / 2},${y0} ${x0},${y0 + hh / 2} ${x0 + w / 2},${y0 + hh}" fill="none" stroke="#999" stroke-dasharray="4 3"/><polyline points="${x0 + w / 2},${y0} ${x0 + w},${y0 + hh / 2} ${x0 + w / 2},${y0 + hh}" fill="none" stroke="#999" stroke-dasharray="4 3"/>`;
-        if (n.f === 'drawer') s += `<line x1="${x0 + w / 2 - 18}" y1="${y0 + hh / 2}" x2="${x0 + w / 2 + 18}" y2="${y0 + hh / 2}" stroke="#555" stroke-width="3" stroke-linecap="round"/>`;
+        if (n.f === 'drawer') s += hdl(x0 + w / 2, hs === 'edge' ? y0 + 5 : y0 + hh / 2, false, w);
+        // the hinges (small plates on the hinge side) and the handles on the other side
+        const hx = []; if (n.f === 'door' || n.f === 'glass') hx.push(hl ? 'L' : 'R'); if (n.f === 'door2') hx.push('L', 'R');
+        const nh = Math.max(2, typeof hingeCount === 'function' ? hingeCount(r.y1 - r.y0) : 2), m0 = Math.min(14, hh * .12);
+        for (const sd of hx) for (let i = 0; i < nh; i++) { const yy = y0 + m0 + i * (hh - 2 * m0) / (nh - 1); s += `<rect x="${sd === 'L' ? x0 + 1 : x0 + w - 5}" y="${yy - 5}" width="4" height="10" fill="#6b7280" rx="1"/>`; }
+        const yh = (r.y0 + r.y1) / 2 > 1100 ? y0 + hh * .8 : y0 + hh * .2, yc = hs === 'long' || hs === 'edge' ? y0 + hh / 2 : Math.min(y0 + hh - 10, Math.max(y0 + 10, yh));
+        if (n.f === 'door' || n.f === 'glass') s += hdl(hl ? x0 + w - 8 : x0 + 8, yc, true, hh);
+        if (n.f === 'door2') s += hdl(x0 + w / 2 - 8, yc, true, hh) + hdl(x0 + w / 2 + 8, yc, true, hh);
+        if (n.f === 'flap') s += hdl(x0 + w / 2, y0 + hh - 8, false, w);
+        if (n.grp && FDE.sel && FDE.sel.group === n.grp) s += `<rect x="${x0 - 3}" y="${y0 - 3}" width="${w + 6}" height="${hh + 6}" fill="none" stroke="#0f766e" stroke-width="2.5" stroke-dasharray="6 3"/>`;
         if (n.f === 'flap') s += `<polyline points="${x0},${y0 + hh} ${x0 + w / 2},${y0} ${x0 + w},${y0 + hh}" fill="none" stroke="#999" stroke-dasharray="4 3"/>`;
-      }
+    };
+    for (const { n, r } of fdFrontsList(fd)) frontSvg(n, r);
+    for (const { n, r } of fdLeaves(fd)) {
+      const sel = FDE.sel && FDE.sel.leaf === n;
       if (n.c) s += fdContentSvg(n.c, X(r.x0), Y(r.y1), (r.x1 - r.x0) * sc, (r.y1 - r.y0) * sc, sc);
       if (sel) s += `<rect x="${X(r.x0)}" y="${Y(r.y1)}" width="${(r.x1 - r.x0) * sc}" height="${(r.y1 - r.y0) * sc}" fill="rgba(20,184,166,.12)" stroke="#0f766e" stroke-width="2"/>`;
       // clear size of each cell
@@ -15310,20 +15346,23 @@ function stepFdBox(box) {
     const hv = FDE.hover; if (hv && hv.leaf && (FDE.tool === 'v' || FDE.tool === 'h')) {
       const r = hv.leaf.r;
       if (FDE.tool === 'v') { s += `<rect x="${X(hv.pos - fd.t / 2)}" y="${Y(r.y1)}" width="${Math.max(2, fd.t * sc)}" height="${(r.y1 - r.y0) * sc}" fill="rgba(20,184,166,.55)"/>`;
-        s += dimH(X(r.x0), X(hv.pos - fd.t / 2), Y(r.y1) - 14, fmtLen(hv.pos - fd.t / 2 - r.x0)) + dimH(X(hv.pos + fd.t / 2), X(r.x1), Y(r.y1) - 14, fmtLen(r.x1 - hv.pos - fd.t / 2)); }
+        s += dimHo(X(r.x0), X(hv.pos - fd.t / 2), Y(r.y1), fmtLen(hv.pos - fd.t / 2 - r.x0)) + dimHo(X(hv.pos + fd.t / 2), X(r.x1), Y(r.y1), fmtLen(r.x1 - hv.pos - fd.t / 2)); }
       else { s += `<rect x="${X(r.x0)}" y="${Y(hv.pos + fd.t / 2)}" width="${(r.x1 - r.x0) * sc}" height="${Math.max(2, fd.t * sc)}" fill="rgba(20,184,166,.55)"/>`;
-        s += dimV(Y(hv.pos - fd.t / 2), Y(r.y0), X(r.x1) + 16, fmtLen(hv.pos - fd.t / 2 - r.y0)) + dimV(Y(r.y1), Y(hv.pos + fd.t / 2), X(r.x1) + 16, fmtLen(r.y1 - hv.pos - fd.t / 2)); }
+        s += dimVo(Y(hv.pos - fd.t / 2), Y(r.y0), X(r.x1), fmtLen(hv.pos - fd.t / 2 - r.y0)) + dimVo(Y(r.y1), Y(hv.pos + fd.t / 2), X(r.x1), fmtLen(r.y1 - hv.pos - fd.t / 2)); }
     }
     // dimensions of the selected partition
     if (FDE.sel && FDE.sel.split) { const n = FDE.sel.split, it = fdSplits(fd).find(x => x.n === n); if (it) { const r = it.r, [ra, rb] = fdKids(fd, n, r);
-      if (n.s.o === 'v') s += dimH(X(ra.x0), X(ra.x1), Y(r.y1) - 14, fmtLen(ra.x1 - ra.x0)) + dimH(X(rb.x0), X(rb.x1), Y(r.y1) - 14, fmtLen(rb.x1 - rb.x0));
-      else s += dimV(Y(ra.y1), Y(ra.y0), X(r.x1) + 16, fmtLen(ra.y1 - ra.y0)) + dimV(Y(rb.y1), Y(rb.y0), X(r.x1) + 16, fmtLen(rb.y1 - rb.y0)); } }
+      if (n.s.o === 'v') s += dimHo(X(ra.x0), X(ra.x1), Y(r.y1), fmtLen(ra.x1 - ra.x0)) + dimHo(X(rb.x0), X(rb.x1), Y(r.y1), fmtLen(rb.x1 - rb.x0));
+      else s += dimVo(Y(ra.y1), Y(ra.y0), X(r.x1), fmtLen(ra.y1 - ra.y0)) + dimVo(Y(rb.y1), Y(rb.y0), X(r.x1), fmtLen(rb.y1 - rb.y0)); } }
     // overall sizes
     s += dimH(X(0), X(W), Y(0) + 34, fmtLen(W)) + dimV(Y(H), Y(0), X(0) - 34, fmtLen(H));
     s += '</svg>';
     svgBox.innerHTML = s;
     drawInfo(); redrawPic();
   };
+  // a dimension outside the box (above it / right of it), with thin lines from the part out to it
+  const dimHo = (a, b, yFrom, txt) => { const sc = Math.min(620 / fd.W, 520 / fd.H), yl = PAD + 0 * sc - 22; return `<g stroke="#0f766e" stroke-width=".6" stroke-dasharray="3 3" opacity=".8"><line x1="${a}" y1="${yFrom}" x2="${a}" y2="${yl - 6}"/><line x1="${b}" y1="${yFrom}" x2="${b}" y2="${yl - 6}"/></g>` + dimH(a, b, yl, txt); };
+  const dimVo = (a, b, xFrom, txt) => { const sc = Math.min(620 / fd.W, 520 / fd.H), xl = PAD + fd.W * sc + 24; return `<g stroke="#0f766e" stroke-width=".6" stroke-dasharray="3 3" opacity=".8"><line x1="${xFrom}" y1="${a}" x2="${xl + 6}" y2="${a}"/><line x1="${xFrom}" y1="${b}" x2="${xl + 6}" y2="${b}"/></g>` + dimV(a, b, xl, txt); };
   const dimH = (a, b, y, txt) => `<g stroke="#0f766e" fill="#0f766e"><line x1="${a}" y1="${y}" x2="${b}" y2="${y}"/><line x1="${a}" y1="${y - 5}" x2="${a}" y2="${y + 5}"/><line x1="${b}" y1="${y - 5}" x2="${b}" y2="${y + 5}"/><text x="${(a + b) / 2}" y="${y - 4}" font-size="12" text-anchor="middle" stroke="none" font-weight="600">${txt}</text></g>`;
   const dimV = (a, b, x, txt) => `<g stroke="#0f766e" fill="#0f766e"><line x1="${x}" y1="${a}" x2="${x}" y2="${b}"/><line x1="${x - 5}" y1="${a}" x2="${x + 5}" y2="${a}"/><line x1="${x - 5}" y1="${b}" x2="${x + 5}" y2="${b}"/><text x="${x + 4}" y="${(a + b) / 2}" font-size="12" stroke="none" font-weight="600" transform="rotate(-90 ${x + 4} ${(a + b) / 2})" text-anchor="middle">${txt}</text></g>`;
   // mouse on the drawing
@@ -15349,9 +15388,11 @@ function stepFdBox(box) {
       FDE.sel = { split: n }; FDE.hover = null; draw(); return;
     }
     const lf = fdLeafAt(fd, p.x, p.y); if (!lf) { FDE.sel = null; draw(); return; }
-    if (FDE.tool === 'front') { snap(); const ord = FD_FRONTS.map(x => x[0]), i = ord.indexOf(lf.n.f || 'none'); lf.n.f = ord[(i + 1) % ord.length]; }
+    if (FDE.tool === 'front') { snap(); const cov = fdCoverOf(fd, lf.n);
+      if (cov) { const ord = ['door', 'door2', 'glass', 'flap', 'none'], nx = ord[(ord.indexOf(cov.F) + 1) % ord.length]; if (nx === 'none') delete cov.F; else cov.F = nx; }
+      else { const ord = FD_FRONTS.map(x => x[0]), i = ord.indexOf(lf.n.f || 'none'); lf.n.f = ord[(i + 1) % ord.length]; } }
     if (FDE.tool === 'cont') { snap(); const c = FDE.content || 'rail'; if (lf.n.c === c) delete lf.n.c; else lf.n.c = c; }
-    FDE.sel = { leaf: lf.n }; draw();
+    FDE.sel = { leaf: lf.n, group: fdCoverOf(fd, lf.n) }; draw();
   });
   const delSel = () => { const s = FDE.sel; if (!s || !s.split) return; snap(); const n = s.split; n.f = (n.s.a && n.s.a.f) || 'none'; delete n.s; FDE.sel = null; draw(); };
   const onKey = e => { if (!document.body.contains(svgBox)) { document.removeEventListener('keydown', onKey); return; } if (/INPUT|SELECT|TEXTAREA/.test((e.target || {}).tagName || '')) return;
@@ -15377,13 +15418,14 @@ function stepFdBox(box) {
       info.append(h('label', { class: 'fld' }, h('span', null, t('Inside the cell')), cs));
       info.append(h('b', null, t('Cell')), h('div', { class: 'seg fin fdfr' }, FD_FRONTS.map(([k, l]) => h('button', { type: 'button', class: (n.f || 'none') === k ? 'on' : '', onclick: () => { snap(); n.f = k; draw(); } }, t(l)))),
         n.f === 'door' || n.f === 'glass' ? h('div', { class: 'seg fin' }, [['L', 'Hinges on the left'], ['R', 'Hinges on the right']].map(([k, l]) => h('button', { type: 'button', class: (n.hinge || 'L') === k ? 'on' : '', onclick: () => { snap(); n.hinge = k; draw(); } }, t(l)))) : null);
+      fdLeafExtra(info, fd, n, snap, draw);
     } else if (FDE.tool === 'cont') { info.append(h('b', null, t('Choose what goes in, then click the cells')), fdContentPalette(() => draw()));
     } else info.append(h('p', { class: 'note tight' }, t(FDE.tool === 'v' ? 'Move the mouse inside the unit: the partition follows it. Click to fix it, then type the sizes left and right.' : FDE.tool === 'h' ? 'Move the mouse inside the unit: the shelf follows it. Click to fix it, then type the sizes above and below.' : FDE.tool === 'front' ? 'Click a cell to change its front: open, door, two doors, drawer, glass door, flap.' : 'Click a partition or a cell to see and change it. Delete removes the selected partition.')));
   };
   const backCk = h('input', { type: 'checkbox', checked: fd.back }); backCk.addEventListener('change', () => { snap(); fd.back = backCk.checked; draw(); });
   const openCk = h('input', { type: 'checkbox', checked: !!fd.previewOpen }); openCk.addEventListener('change', () => { fd.previewOpen = openCk.checked; redrawPic(); });
   side.append(h('div', { class: 'fdsizes' }, num('Width (mm)', 'W', 200, 6000), num('Height (mm)', 'H', 200, 3000), num('Depth (mm)', 'D', 150, 1200), num('Board thickness (mm)', 't', 8, 40), num('Plinth (mm)', 'kick', 0, 200),
-      h('label', { class: 'chk' }, backCk, h('span', null, t('Back panel')))),
+      h('label', { class: 'chk' }, backCk, h('span', null, t('Back panel'))), fdHandlePick(fd, () => { snap(); }, () => draw())),
     tools, info,
     h('div', { class: 'brow' }, h('button', { class: 'small primary', onclick: () => { snap(); fdSuggest(fd); FDE.sel = null; draw(); toast(t('Fronts suggested. Click a cell to change it.')); } }, '✨ ' + t('Suggest doors and drawers')),
       h('button', { class: 'small', onclick: undo }, '↶ ' + t('Undo')), h('button', { class: 'small', onclick: () => { snap(); fd.root = { f: 'none' }; FDE.sel = null; draw(); } }, t('Clear the inside'))),
@@ -15423,7 +15465,7 @@ function fdCreate() {
   d.room = makeRoom([{ x: 0, y: 0 }, { x: L, y: 0 }, { x: L, y: Dp }, { x: 0, y: Dp }], 150, Hr);
   const it = makeItem(d, 'fd_unit');
   Object.assign(it, { x: L / 2, y: fd.D / 2 + 2, rot: 0, w: fd.W, h: fd.H, d: fd.D, elev: 0 });
-  it.params.fd = { t: fd.t, kick: fd.kick, back: fd.back, root: JSON.parse(JSON.stringify(fd.root)) };
+  it.params.fd = { t: fd.t, kick: fd.kick, back: fd.back, handle: fd.handle, root: JSON.parse(JSON.stringify(fd.root)) };
   it.params.fdc = { body: m.body && m.body.hex, shelf: (m.shelf || m.body) && (m.shelf || m.body).hex, door: m.door && m.door.hex, bodyImg: m.body && m.body.img, shelfImg: (m.shelf || m.body || {}).img, doorImg: m.door && m.door.img, doorGloss: m.door && m.door.g != null ? +m.door.g : undefined, handle: m.handleNone ? 'none' : undefined, glass: m.glass || 'clear' };
   if (d.settings.pricing && d.settings.pricing.rates) it.priceM2 = d.settings.pricing.rates.tall || 0;
   d.items.push(it);
@@ -15455,7 +15497,7 @@ function fdEditItem(it) {
   FLOW.fdItem = it.id; FDE.sel = null; FDE.tool = 'v'; FLOW.step = 'fdbox'; renderFlow();
   setTimeout(() => { const nav = $('#flow .fnav'); if (!nav) return; nav.textContent = '';
     nav.append(h('button', { onclick: () => { FLOW.mode = null; flowClose(); } }, t('Cancel')), h('div', { class: 'grow' }), h('button', { class: 'primary big', onclick: () => {
-      const fd = FLOW.fd, x = App.doc.items.find(i => i.id === FLOW.fdItem); if (x) edit(() => { Object.assign(x, { w: fd.W, h: fd.H, d: fd.D }); x.params.fd = { t: fd.t, kick: fd.kick, back: fd.back, root: JSON.parse(JSON.stringify(fd.root)) }; });
+      const fd = FLOW.fd, x = App.doc.items.find(i => i.id === FLOW.fdItem); if (x) edit(() => { Object.assign(x, { w: fd.W, h: fd.H, d: fd.D }); x.params.fd = Object.assign({}, x.params.fd, { t: fd.t, kick: fd.kick, back: fd.back, handle: fd.handle, root: JSON.parse(JSON.stringify(fd.root)) }); });
       FLOW.mode = null; FLOW.fd = null; flowClose(); } }, t('Save the drawing'))); }, 0);
 }
 { const base = renderProps; renderProps = function () {
@@ -15486,6 +15528,50 @@ addAR({ 'What are you designing?': 'هتصمم إيه؟', 'Choose the kind of wo
   'Unit body': 'جسم الوحدة', 'Shelves and partitions': 'الرفوف والقواطيع', 'Doors and fronts': 'الضلف والواجهات', 'Glass of the glass doors': 'زجاج الضلف الزجاج', 'No handles (push to open)': 'من غير مقابض (تفتح بالضغط)',
   'Free design': 'رسم حر', 'Free design created. Select the unit to change it.': 'اتعمل الرسم الحر. دوس على الوحدة عشان تعدّلها.', 'Free-drawn unit': 'وحدة رسم حر', '{n} cells, {p} partitions and shelves.': '{n} خانة، {p} قاطوع ورف.',
   'Edit the drawing': 'عدّل الرسمة', 'Save the drawing': 'احفظ الرسمة', 'OK, open the project': 'تمام، افتح المشروع' });
+
+// ---- the handle shape (bar, long, knob, edge profile, none)
+const FD_HANDLES = [['bar', 'Bar'], ['long', 'Long bar'], ['knob', 'Knob'], ['edge', 'Edge profile'], ['none', 'No handle']];
+function fdHandlePick(fd, before, after) {
+  const sel = h('select', null, FD_HANDLES.map(([k, l]) => h('option', { value: k, selected: (fd.handle || 'bar') === k || null }, t(l))));
+  sel.addEventListener('change', () => { before(); fd.handle = sel.value; after(); });
+  return h('label', { class: 'fld' }, h('span', null, t('Handle shape')), sel);
+}
+// ---- what the selected cell can do: its sizes, fill it with shelves / drawers / partitions, one big door over many cells
+function fdLeafExtra(info, fd, n, snap, draw) {
+  const rects = new Map(); fdWalk(fd, (x, r) => rects.set(x, r)); const r = rects.get(n); if (!r) return;
+  const P = fdParents(fd), inA = (node, target) => { const go = x => x === target || (x.s && (go(x.s.a) || go(x.s.b))); return go(node); };
+  const tk = fd.t, cw = r.x1 - r.x0, ch = r.y1 - r.y0;
+  // the sizes of the cell: changing one moves the nearest partition (or shelf) next to it
+  const sizeIn = (o, cur) => { const i = h('input', { type: 'number', value: Math.round(cur), step: 1 });
+    i.addEventListener('change', () => { let x = n, par = P.get(x); while (par && par.s.o !== o) { x = par; par = P.get(x); }
+      if (!par) { toast(t('There is no partition or shelf next to this cell to move.')); i.value = Math.round(cur); return; }
+      const pr = rects.get(par), len = o === 'v' ? pr.x1 - pr.x0 : pr.y1 - pr.y0, d = (+i.value || cur) - cur; snap();
+      par.s.p = clamp(par.s.p + (inA(par.s.a, n) ? d : -d), 40 + tk / 2, len - 40 - tk / 2); fdFix(fd); draw(); });
+    return i; };
+  info.append(h('b', null, t('Cell size')), h('div', { class: 'fdrow' }, h('label', { class: 'fld' }, h('span', null, t('Width (mm)')), sizeIn('v', cw)), h('label', { class: 'fld' }, h('span', null, t('Height (mm)')), sizeIn('h', ch))));
+  // fill it
+  const cnt = h('input', { type: 'number', value: 3, min: 1, max: 20, step: 1, class: 'fdcnt' });
+  const fill = kind => { const k = clamp(Math.round(+cnt.value || 1), 1, 20); snap(); if (!fdFill(fd, n, r, kind, k)) { toast(t('The cell is too small for that many.')); FDE.hist.pop(); return; } FDE.sel = null; draw(); };
+  info.append(h('b', null, t('Fill the cell')), h('div', { class: 'fdrow fdfill' }, h('label', { class: 'fld' }, h('span', null, t('How many')), cnt),
+    h('button', { class: 'small', onclick: () => fill('h') }, '━ ' + t('Shelves')), h('button', { class: 'small', onclick: () => fill('drawer') }, '▤ ' + t('Drawers')), h('button', { class: 'small', onclick: () => fill('v') }, '┃ ' + t('Partitions'))));
+  // one big door over many cells
+  const cov = fdCoverOf(fd, n);
+  if (cov) {
+    info.append(h('b', null, t('This cell is behind a big front')), h('div', { class: 'seg fin fdfr' }, [['door', 'Single door'], ['door2', 'Two doors'], ['glass', 'Glass door'], ['flap', 'Flap']].map(([k, l]) => h('button', { type: 'button', class: cov.F === k ? 'on' : '', onclick: () => { snap(); cov.F = k; draw(); } }, t(l)))),
+      cov.F === 'door' || cov.F === 'glass' ? h('div', { class: 'seg fin' }, [['L', 'Hinges on the left'], ['R', 'Hinges on the right']].map(([k, l]) => h('button', { type: 'button', class: (cov.Fh || 'L') === k ? 'on' : '', onclick: () => { snap(); cov.Fh = k; draw(); } }, t(l)))) : null,
+      h('button', { class: 'small danger', onclick: () => { snap(); delete cov.F; delete cov.Fh; FDE.sel = { leaf: n }; draw(); } }, '✕ ' + t('Remove the big front')));
+  } else {
+    let col = n, x = P.get(n); while (x) { const xr = rects.get(x); if (Math.abs(xr.x0 - r.x0) < 1 && Math.abs(xr.x1 - r.x1) < 1) col = x; x = P.get(x); }
+    const big = (node) => { snap(); const nr = rects.get(node), w = nr.x1 - nr.x0; if (!node.s) { node.f = w > 600 ? 'door2' : 'door'; } else { node.F = w > 600 ? 'door2' : 'door'; node.Fh = (nr.x0 + nr.x1) / 2 < fd.W / 2 ? 'L' : 'R'; } FDE.sel = { leaf: n, group: node.s ? node : null }; draw(); };
+    info.append(h('b', null, t('One door over many cells')), h('div', { class: 'brow' },
+      col !== n ? h('button', { class: 'small', onclick: () => big(col) }, '🚪 ' + t('Over the whole column')) : null,
+      fd.root.s ? h('button', { class: 'small', onclick: () => big(fd.root) }, '🚪 ' + t('Over the whole unit')) : null));
+  }
+}
+addAR({ 'Handle shape': 'شكل المقبض', 'Bar': 'مقبض عادي', 'Long bar': 'مقبض طويل', 'Knob': 'زرار (مقبض صغير)', 'Edge profile': 'بروفايل على الحرف', 'No handle': 'من غير مقبض',
+  'Cell size': 'مقاس الخانة', 'There is no partition or shelf next to this cell to move.': 'مفيش قاطوع أو رف جنب الخانة دي يتحرك.', 'Fill the cell': 'قسّم الخانة', 'How many': 'العدد',
+  'Shelves': 'رفوف', 'Drawers': 'أدراج', 'Partitions': 'قواطيع', 'The cell is too small for that many.': 'الخانة صغيرة على العدد ده.', 'This cell is behind a big front': 'الخانة دي ورا ضلفة كبيرة',
+  'Remove the big front': 'شيل الضلفة الكبيرة', 'One door over many cells': 'ضلفة واحدة على كذا خانة', 'Over the whole column': 'على العمود كله', 'Over the whole unit': 'على الوحدة كلها' });
 
 // ---- phones: the black top bar keeps the logo, the project name, 2D / 3D and the tabs; everything else goes in a ⋮ menu.
 // On a phone there is no split view (2D or 3D only), so the drawing gets the whole screen.
@@ -22709,7 +22795,9 @@ function permApply() {
 { const base = LS.get; LS.get = function (k, d) { const v = base.apply(LS, arguments);
   try { if (k === 'kds.index' && PERM.p && !PERM.p.projects && !canDo('projects', 'all') && Array.isArray(v)) { const me = (CLOUD.me && (CLOUD.me.name || CLOUD.me.email)) || '', em = (CLOUD.me && CLOUD.me.email) || ''; return v.filter(x => !x.designer || x.designer === me || x.designer === em || x.by === em); } } catch (e) {}
   return v; }; }
-{ const base = saveProject; saveProject = function () { try { if (PERM.p && App.doc && !App.doc.meta.designer) App.doc.meta.designer = (CLOUD.me && (CLOUD.me.name || CLOUD.me.email)) || ''; } catch (e) {} return base.apply(this, arguments); }; }
+{ const base = saveProject; saveProject = function () { try { if (PERM.p && App.doc && !App.doc.meta.designer) App.doc.meta.designer = (CLOUD.me && (CLOUD.me.name || CLOUD.me.email)) || '';
+    // who made it: his e-mail, kept for good (the first one to save it)
+    if (CLOUD.on && CLOUD.me && CLOUD.me.email && App.doc && !App.doc.meta.by && !LS.get('kds.p.' + App.doc.id, null)) App.doc.meta.by = CLOUD.me.email.toLowerCase(); } catch (e) {} return base.apply(this, arguments); }; }
 
 // ---------- the admin sets them: 🔐 next to each staff member
 function permDialog(m, done) {
@@ -22768,7 +22856,8 @@ function permExtra(P, m) {
 // the list of projects
 { const base = LS.get; LS.get = function (k, d) { const v = base.apply(LS, arguments);
   try { if (k === 'kds.index' && PERM.p && PERM.p.projects && Array.isArray(v)) { const pp = PERM.p.projects, em = (CLOUD.me && CLOUD.me.email) || '', me = (CLOUD.me && (CLOUD.me.name || CLOUD.me.email)) || '';
-      const mine = x => [me, em, (CLOUD.s && CLOUD.s.name) || ''].filter(Boolean).map(z => z.toLowerCase()).includes(String(x.designer || '').toLowerCase()) || x.by === em;
+      // his own = made with his e-mail. A name alone (two people can share it) counts only for old projects, and only in "only his own"
+      const mine = x => x.by ? String(x.by).toLowerCase() === em.toLowerCase() : pp.mode === 'own' && [me, em, (CLOUD.s && CLOUD.s.name) || ''].filter(Boolean).map(z => z.toLowerCase()).includes(String(x.designer || '').toLowerCase());
       if (pp.mode === 'pick') return v.filter(x => (pp.ids || []).includes(x.id) || mine(x));
       if (pp.mode === 'own') return v.filter(mine); } } catch (e) {}
   return v; }; }
@@ -23204,6 +23293,49 @@ for (const id of Object.keys(DEFS)) { const D = DEFS[id]; if (D && D.shape === '
       out.push(...sub); } } catch (e) { console.warn(e); }
   return r;
 }; }
+
+// =====================================================================
+// Free Draw, more: a new unit added to the same project with the same pages (kind → drawing → materials); the drawing
+// opens from the 3D window of the unit; the kitchen things are not offered in a free project.
+// =====================================================================
+addAR({ 'Add a new unit': 'ضيف وحدة جديدة', 'The new unit was added. Drag it to its place.': 'الوحدة الجديدة اتضافت. اسحبها لمكانها.',
+  'Add the unit to the project': 'ضيف الوحدة للمشروع', 'Hanging rail': 'عصاية تعليق الهدوم (ماسورة)' });
+
+// ---------- a new unit in the open project: the same pages as a new free drawing, then it is added here
+function fdAddUnit() {
+  if (App.dirty) try { saveProject(); } catch (e) {}
+  FLOW.mode = 'free-add'; FLOW.w = newWizard(); FLOW.w.skipClient = true; FLOW.fd = null; FDE.sel = null; FDE.hist = []; FDE.tool = 'v';
+  startFlow('fdtype');
+}
+{ const base = flowGo; flowGo = function (step) {
+  if (FLOW.mode === 'free-add') { if (step === 'client') step = FLOW.step === 'fdtype' ? 'fdbox' : 'fdtype'; if (step === 'start') { FLOW.mode = null; flowClose(); return; } }
+  return base.call(this, step);
+}; }
+{ const base = renderFlow; renderFlow = function () { const r = base.apply(this, arguments);
+  try { if (FLOW.mode === 'free-add' && FLOW.step === 'fdmat') { const b = [...document.querySelectorAll('#flow .fnav .primary')].pop(); if (b) b.textContent = t('Add the unit to the project') + ' ›'; } } catch (e) {}
+  return r; }; }
+{ const base = fdCreate; fdCreate = function () {
+  if (FLOW.mode !== 'free-add' || !App.doc) return base.apply(this, arguments);
+  const fd = FLOW.fd, m = fd.mat || {}, d = App.doc;
+  const it = makeItem(d, 'fd_unit');
+  Object.assign(it, { w: fd.W, h: fd.H, d: fd.D, elev: 0, rot: 0 });
+  it.params.fd = { t: fd.t, kick: fd.kick, back: fd.back, handle: fd.handle, type: fd.type, root: JSON.parse(JSON.stringify(fd.root)) };
+  it.params.fdc = { body: m.body && m.body.hex, shelf: (m.shelf || m.body) && (m.shelf || m.body).hex, door: m.door && m.door.hex, bodyImg: m.body && m.body.img, shelfImg: (m.shelf || m.body || {}).img, doorImg: m.door && m.door.img, doorGloss: m.door && m.door.g != null ? +m.door.g : undefined, handle: m.handleNone ? 'none' : undefined, glass: m.glass || 'clear' };
+  if (d.settings.pricing && d.settings.pricing.rates) it.priceM2 = d.settings.pricing.rates.tall || 0;
+  edit(() => { d.items.push(it); let ok = false; try { ok = quFirstFree(d, it); } catch (e) {}
+    if (!ok) { const b = (d.room && d.room.pts || []).reduce((a, p) => ({ x0: Math.min(a.x0, p.x), x1: Math.max(a.x1, p.x), y0: Math.min(a.y0, p.y), y1: Math.max(a.y1, p.y) }), { x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9 }); it.x = Math.round((b.x0 + b.x1) / 2); it.y = Math.round((b.y0 + b.y1) / 2); } });
+  FLOW.mode = null; FLOW.fd = null; FLOW.w = null; App.tab = 'design'; App.sel = { kind: 'item', id: it.id };
+  flowClose(); renderAll(); toast(t('The new unit was added. Drag it to its place.'));
+}; }
+// the "free-drawn unit" of the library and a button on the unit's properties open these pages
+{ const base = addItem; addItem = function (defId) { if (defId === 'fd_unit' && typeof isFreeDoc === 'function' && isFreeDoc()) { fdAddUnit(); return; } return base.apply(this, arguments); }; }
+{ const base = fdSection; fdSection = function (it) { const s = base.apply(this, arguments); try { if (s) s.querySelector('.brow')?.append(h('button', { class: 'small', onclick: fdAddUnit }, '➕ ' + t('Add a new unit'))); } catch (e) {} return s; }; }
+// the 3D window of a free unit: edit the drawing from there too
+{ const base = ubControls; ubControls = function (it, small) { const kids = base.apply(this, arguments);
+  if (it && it.def === 'fd_unit') kids.push(h('div', { class: 'ubrow' }, h('button', { type: 'button', class: 'small primary', onclick: e => { e.stopPropagation(); fdEditItem(it); } }, '✎ ' + t('Edit the drawing'))));
+  return kids; }; }
+// ---------- a free project does not offer pots and kitchen things
+{ const base = libFlat; libFlat = function () { const r = base.apply(this, arguments); return typeof isFreeDoc === 'function' && isFreeDoc() ? r.filter(x => x[0] !== 'kit') : r; }; }
 
 </script>
 </body>
