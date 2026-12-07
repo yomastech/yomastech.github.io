@@ -1417,6 +1417,29 @@ body.pm-nonew #view-projects .vhead button.primary{display:none!important}
 .libcard .kfdoors{display:block;font-size:11px;color:#0f766e;font-weight:600;margin-top:2px}.kfnote1{margin:4px 12px}
 .pmprow{display:flex;align-items:center;gap:6px;padding:2px 0}.pmprow label{display:flex;align-items:center;gap:6px}.pmown{background:#fef3c7;color:#92400e;border-radius:10px;padding:1px 8px;font-size:11px}.pasgear{margin-inline-start:4px}
 .u2roomx .u2pin.on{background:#0f766e;color:#fff;border-color:#0f766e}
+
+/* logs, analysis, project status */
+#admbar{display:inline-flex;gap:6px;align-items:center;margin-inline:6px}
+.reqbell.on{background:#fef3c7;border-color:#f59e0b;font-weight:700}
+.statebtn{white-space:nowrap}.statebtn.st-done{background:#dcfce7;border-color:#86efac}.statebtn.st-cancelled{background:#fee2e2;border-color:#fca5a5}.statebtn.st-revision{background:#fef3c7;border-color:#fcd34d}.statebtn.st-wait{outline:2px dashed #f59e0b}
+.statepop{position:fixed;z-index:90;background:#fff;color:#1f2328;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:6px;display:flex;flex-direction:column;gap:4px;min-width:210px}
+.statepop button{text-align:start;border:0;background:none;padding:7px 10px;border-radius:6px}.statepop button:hover{background:var(--accent2)}
+.statecell{display:flex;flex-direction:column;gap:3px;align-items:flex-start}.statebadge{font-size:12px}
+#reqnotes{position:fixed;bottom:16px;inset-inline-start:16px;z-index:95;display:flex;flex-direction:column;gap:8px;max-width:min(520px,calc(100% - 32px))}
+.reqnote{display:flex;gap:10px;align-items:center;border-radius:10px;padding:10px 12px;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.2);font-size:14px}.reqnote.ok{background:#166534}.reqnote.bad{background:#9a3412}.reqnote .libx{background:none;border:0;color:#fff;font-size:16px}
+.reqlist{display:flex;flex-direction:column;gap:8px;max-height:50vh;overflow:auto;margin:8px 0}.reqrow{display:flex;gap:10px;justify-content:space-between;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.reqrow small{display:block;color:var(--mute)}.reqrow.done{opacity:.85}.reqacts{display:flex;gap:6px}.reqpanel{max-width:640px;width:100%}
+.logfilt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px}.logwrap{overflow:auto;max-width:100%}.logtbl td{vertical-align:top;font-size:13px}.logtbl .nowrap{white-space:nowrap}
+.logdet{max-width:520px}.logact{display:inline-block;border-radius:999px;padding:1px 8px;background:var(--accent2);color:var(--accent);font-size:12px;white-space:nowrap}
+.logact.a-delete,.logact.a-decide{background:#fee2e2;color:#9a3412}.logact.a-edit{background:#eef2ff;color:#3730a3}.logact.a-page{background:#f1f5f9;color:#475569}
+.anwrap{display:flex;flex-direction:column;gap:12px}.ansec{padding:12px 14px}.ansec h3{margin:0 0 10px}.ansec h4{margin:10px 0 6px;font-size:13px;color:var(--mute)}
+.ankpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}.ankpi{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}.ankpi b{font-size:18px}.ankpi small{color:var(--mute)}
+.an2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}.an3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.antop{display:flex;flex-direction:column;gap:4px}.antrow{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(40px,1fr) auto;gap:8px;align-items:center;font-size:13px}.antrow span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.antrow i{height:8px;border-radius:4px;background:var(--accent);opacity:.75;display:block}
+.anchart{width:100%;height:auto;max-height:210px}.anbar{fill:var(--accent);opacity:.85}.anval{font-size:10px;fill:var(--ink)}.anlab{font-size:10px;fill:var(--mute)}.anaxis{stroke:var(--line)}
+.admfull{position:fixed;inset:0;z-index:200;background:var(--bg);overflow:auto;padding:16px}
+.pmadm{border-top:1px dashed var(--line);margin-top:8px;padding-top:8px}
 </style>
 </head>
 <body>
@@ -23512,7 +23535,10 @@ function kfBronzeSpecials(doc) {
   for (const it of doc.items) { const P = it.params || {}, k = P.kfsp; if (!KF_BZ[k] || P.bz) continue;
     const before = { acc: P.acc, pull: it.fit && it.fit.pull && it.fit.pull.slice() };
     if (k === 'pullout' && P.acc === 'pullout') delete P.acc; if (k === 'pantry' && it.fit && it.fit.pull) it.fit.pull = it.fit.pull.filter(x => x !== 'plar');
-    if (bzSetQuiet(it, KF_BZ[k])) P.kfspHow = 'bronze'; else { if (before.acc) P.acc = before.acc; if (before.pull) it.fit.pull = before.pull; } }
+    if (bzSetQuiet(it, KF_BZ[k])) { P.kfspHow = 'bronze';
+      // its door opens away from the cooker (it would hit it)
+      try { const ck = doc.items.find(o => isCookerDef(o.def)); if (ck && k === 'pullout') { const lx = G.rot(G.sub(ck, it), -it.rot).x; P.hinge = lx < 0 ? 'R' : 'L'; } } catch (e) {} }
+    else { if (before.acc) P.acc = before.acc; if (before.pull) it.fit.pull = before.pull; } }
 }
 { const base = createFromWizard; createFromWizard = function (w) { const r = base.apply(this, arguments); try { if (App.doc) kfBronzeSpecials(App.doc); } catch (e) { console.warn(e); } return r; }; }
 { const base = kfFitInto; kfFitInto = function (it, k) {
@@ -23522,7 +23548,9 @@ function kfBronzeSpecials(doc) {
 
 // ---------- what is inside comes out only when the door is open 90° or more; and it stays in the door part of the unit (not over its drawers)
 { const base = bzInFaces; bzInFaces = function (out, it, S, k) {
-  const P = it.params || {}, ang = (it.openAngle ?? (App.doc.view && App.doc.view.doorAngle)) || 0, keepOut = P.bzOut;
+  const P = it.params || {}, keepOut = P.bzOut; let ang = (it.openAngle ?? (App.doc.view && App.doc.view.doorAngle)) || 0;
+  // the door may be held back by what is beside it (a cooker…): then it stays in too
+  try { const fo = it.frontOpen; if (fo) { const v = Object.keys(fo).filter(k => !/^d/.test(k)).map(k => +fo[k]).filter(x => !isNaN(x)); if (v.length) ang = Math.min(ang, ...v); } } catch (e) {}
   if (keepOut && ang < 88) P.bzOut = 0;
   const i0 = out.length;
   try { base.apply(this, arguments); } finally { if (keepOut != null) P.bzOut = keepOut; }
@@ -23959,29 +23987,88 @@ function notchAutoColumns(doc) {
 }
 { const base = autoFill; autoFill = function (doc) { const r = base.apply(this, arguments); try { notchAutoColumns(doc || App.doc); } catch (e) { console.warn(e); } return r; }; }
 
-// ---------- a sink chosen from the YOMAS library (a 3D model): it takes the place of the plain sink, on the sink unit
-function kfModelSinkPlace(doc, sd) {
-  const D = DEFS[sd]; if (!D || !D.model) return false;
+// ---------- one sink only: the chosen one, on the sink unit (where the plain sink, the bin and the cleaning pull-out are)
+function kfSinkFinal(doc, sd) {
+  const D = DEFS[sd]; if (!D) return false;
   try { if (D.plat) { const x = platOf('model').find(i => i.id === D.plat), m = x && x.data && x.data.model;
       if (m && !(doc.models || {})[m.id]) { doc.models = doc.models || {}; doc.models[m.id] = Object.assign(JSON.parse(JSON.stringify(m)), { plat: 1, name: x.name || m.name }); } } } catch (e) {}
-  const olds = doc.items.filter(o => /^acc_sink/.test(o.def)), unit = doc.items.find(o => o.def === 'base_sink') || null;
-  const ref = olds[0] || null; let it = doc.items.find(o => o.def === sd);
+  const olds = doc.items.filter(o => /^acc_sink/.test(o.def) && o.def !== sd), units = doc.items.filter(o => o.def === 'base_sink');
+  const chosen = doc.items.filter(o => o.def === sd); let it = chosen[0] || null;
+  const unit = units.find(u => olds.some(o => ovl(Object.assign({}, o, { elev: 0, h: 1 }), Object.assign({}, u, { elev: 0, h: 1 })))) || units[0] || null;
+  const ref = olds.find(o => unit && ovl(Object.assign({}, o, { elev: 0, h: 1 }), Object.assign({}, unit, { elev: 0, h: 1 }))) || olds[0] || null;
   if (!ref && !unit) return !!it;
+  const onUnit = it && unit && ovl(Object.assign({}, it, { elev: 0, h: 1 }), Object.assign({}, unit, { elev: 0, h: 1 }));
+  if (it && onUnit && !ref) return true;
   if (!it) { it = makeItem(doc, sd); doc.items.push(it); }
   const wtThk = (doc.settings.worktops.find(w => w.id === doc.settings.defaults.worktop) || doc.settings.worktops[0] || {}).thk || 40;
-  const top = ref ? ref.elev : unit.elev + unit.h + wtThk, host = ref || unit;
+  const host = ref || unit, top = ref ? ref.elev : unit.elev + unit.h + wtThk;
   const e = G.rot({ x: 0, y: 1 }, host.rot), c = ref ? { x: ref.x, y: ref.y } : G.add(unit, G.mul(e, 20));
-  // a sink model has its bowl under the worktop: its rim sits on the top
-  Object.assign(it, { x: Math.round(c.x), y: Math.round(c.y), rot: host.rot, elev: Math.max(0, Math.round(top - Math.min(220, it.h * 0.45))) });
-  doc.items = doc.items.filter(o => !olds.includes(o));
+  if (unit && !D.model) { it.w = clamp(Math.min(it.w, unit.w - 60), D.w[0], D.w[1]); it.d = clamp(it.d, D.d[0], D.d[1]); }
+  // a sink model has its bowl under the worktop: its rim sits on the top; a sink of the program sits on the top
+  Object.assign(it, { x: Math.round(c.x), y: Math.round(c.y), rot: host.rot, elev: D.model ? Math.max(0, Math.round(top - Math.min(220, it.h * 0.45))) : top });
+  doc.items = doc.items.filter(o => !olds.includes(o) && !(o.def === sd && o !== it));
   return true;
+}
+// ---------- while the quick setup places things: 130 cm free in front of every door, and nothing stands in front of a unit
+let QU_KEEP = 0;
+function quKeepFree(doc, it) {
+  const fp = footprint(it), walls = wallsOf(doc);
+  for (const op of doc.openings) { if (op.kind !== 'door' || op.show === 'wall') continue; const ow = walls.find(w => w.id === op.wall); if (!ow) continue;
+    const P = (tt, s) => G.add(G.add(ow.a, G.mul(ow.e, tt)), G.mul(ow.n, s)), z = [P(op.offset - 100, 0), P(op.offset + op.width + 100, 0), P(op.offset + op.width + 100, 1300), P(op.offset - 100, 1300)];
+    if (G.overlap(fp, z)) return false; }
+  if ((it.elev || 0) > 1200) return true;
+  const front = o => G.rect(G.add(o, G.rot({ x: 0, y: o.d / 2 + 250 }, o.rot)), Math.max(10, o.w - 30), 480, o.rot), mine = front(it);
+  for (const o of doc.items) { if (o === it || o.hidden || !DEFS[o.def] || DEFS[o.def].onTop || (o.elev || 0) > 1000 || !(isCab(o) || /^app_/.test(o.def)) || cornerOf(o)) continue;
+    if (G.overlap(fp, front(o)) || G.overlap(footprint(o), mine)) return false; }
+  return true;
+}
+{ const base = quFree; quFree = function (doc, it) { const r = base.apply(this, arguments); return r && QU_KEEP ? quKeepFree(doc, it) : r; }; }
+{ const base = kfPlaceDef; kfPlaceDef = function () { QU_KEEP++; try { return base.apply(this, arguments); } finally { QU_KEEP--; } }; }
+// the larder (super market) unit: a free place away from the doors; else it takes the place of a base unit at the end of a run (not under a window)
+function kfTallAtRunEnd(doc, id) {
+  const walls = wallsOf(doc), plain = o => isCab(o) && !cornerOf(o) && DEFS[o.def].cat === 'base' && !(o.params && (o.params.kfsp || o.params.kfspDef || o.params.acc || o.params.bz)) && !/sink|cook|oven|fridge|hob|dw|housing/.test(o.def) && o.w >= 445;
+  const lows = doc.items.filter(o => !o.hidden && DEFS[o.def] && (o.elev || 0) < 900 && !DEFS[o.def].onTop && (isCab(o) || /^app_/.test(o.def)));
+  const cands = [];
+  for (const o of doc.items.filter(plain)) {
+    const wl = walls.find(w => quOnWall(o, w) != null); if (!wl) continue; const u = quOnWall(o, wl);
+    if (doc.openings.some(op => op.wall === wl.id && op.show !== 'wall' && op.kind === 'window' && u + o.w / 2 > op.offset && u - o.w / 2 < op.offset + op.width)) continue;
+    const side = sg => { const p = G.add(o, G.rot({ x: sg * (o.w / 2 + 30), y: 0 }, o.rot)); return lows.some(x => x !== o && G.pointInPoly(p, footprint(x))); };
+    const fl = !side(-1), fr = !side(1); if (!fl && !fr) continue;
+    const tw = o.w - 600 >= 300 ? 600 : clamp(o.w, DEFS[id].w[0], DEFS[id].w[1]), sg = fl ? -1 : 1, tc = G.add(o, G.rot({ x: sg * (o.w - tw) / 2, y: 0 }, o.rot));
+    const t = makeItem(doc, id); Object.assign(t, { x: tc.x, y: tc.y, rot: o.rot, w: tw });
+    if (!quKeepFree(doc, Object.assign(t, { d: t.d }))) continue;
+    cands.push({ o, t, sg, tw });
+  }
+  const c = cands.sort((a, b) => b.o.w - a.o.w)[0]; if (!c) return null;
+  const e = G.rot({ x: 0, y: 1 }, c.o.rot), back = G.sub(c.o, G.mul(e, c.o.d / 2)), cc = G.add(back, G.mul(e, c.t.d / 2)); c.t.x = Math.round(cc.x); c.t.y = Math.round(cc.y);
+  doc.items = doc.items.filter(o => o !== c.o && !(isCab(o) && DEFS[o.def].cat === 'wall' && ovl(Object.assign({}, o, { elev: 0, h: 1 }), Object.assign({}, c.o, { elev: 0, h: 1 }))));
+  // the rest of the old unit stays as a base unit beside it
+  const rest = c.o.w - c.tw; if (rest >= 300) { const b = makeItem(doc, rest <= 300 ? 'base_door30' : rest <= 450 ? 'base_door1' : rest < 800 ? 'base_door' : 'base_door2'); const rc = G.add(c.o, G.rot({ x: -c.sg * (c.o.w - rest) / 2, y: 0 }, c.o.rot)); Object.assign(b, { w: rest, d: c.o.d, h: c.o.h, rot: c.o.rot, x: Math.round(rc.x), y: Math.round(rc.y), worktop: c.o.worktop }); doc.items.push(b); }
+  doc.items.push(c.t); return c.t;
+}
+{ const base = kfMakeRoom; kfMakeRoom = function (doc) { let r; QU_KEEP++; try { r = base.apply(this, arguments); } finally { QU_KEEP--; }
+  try { const sp = (doc.form || {}).sp || {}; if (sp.pantry && sp.pantry.on && !doc.items.some(i => isCab(i) && DEFS[i.def].cat === 'tall')) { const t = kfTallAtRunEnd(doc, 'tall_pantry'); if (t && Array.isArray(r)) { const k = r.indexOf('pantry'); if (k >= 0) r.splice(k, 1); } } } catch (e) { console.warn(e); }
+  return r; }; }
+// ---------- the gas pipe follows the cooker to where it ended up
+function kfPipeFollow(doc) {
+  const walls = wallsOf(doc);
+  for (const p of doc.pipes || []) {
+    const m = doc.items.find(o => o.id === p.meter), ck = doc.items.find(o => o.id === p.cooker); if (!m || !ck || p.route !== 'outside') continue;
+    const wallOf = o => { let best = null; for (const w of walls) { const tt = G.dot(G.sub(o, w.a), w.e), s = G.dot(G.sub(o, w.a), w.n); if (tt < -50 || tt > w.L + 50) continue; const d = Math.abs(s - o.d / 2); if (!best || d < best.d) best = { w, t: tt, d }; } return best; };
+    const a = wallOf(ck), b = wallOf(m); if (!a || !b || a.w !== b.w || a.d > 120 || b.d > 120) continue;
+    const wl = a.w, off = 45, zTop = m.elev, zRun = zTop - 300, side = b.t > a.t ? 1 : -1, tDrop = a.t + side * (ck.w / 2 - 60);
+    const P = (tt, z) => { const q = G.add(G.add(wl.a, G.mul(wl.e, tt)), G.mul(wl.n, off)); return { x: Math.round(q.x), y: Math.round(q.y), z: Math.round(z) }; };
+    const zIn = ck.elev + Math.min(600, ck.h * .7), back = G.add(ck, G.mul(wl.n, -(ck.d / 2) + 60));
+    p.pts = [P(b.t, zTop), P(b.t, zRun), P(tDrop, zRun), P(tDrop, zIn), { x: Math.round(back.x), y: Math.round(back.y), z: Math.round(zIn) }];
+  }
 }
 // the library model chosen in the quick setup stays in the library list while the new project is made (it is not in its models yet)
 { const base = platModelDefs; platModelDefs = function () {
   const keep = {}; try { const w = FLOW.w; for (const id of [kfSinkOf(w), kfHoodOf(w)]) if (id && /^pmdl_/.test(id) && DEFS[id]) keep[id] = DEFS[id]; } catch (e) {}
   const r = base.apply(this, arguments); for (const id in keep) if (!DEFS[id]) DEFS[id] = keep[id]; return r; }; }
 { const base = createFromWizard; createFromWizard = function (w) { const r = base.apply(this, arguments);
-  try { const sd = kfSinkOf(w); if (sd && App.doc && DEFS[sd] && DEFS[sd].model) kfModelSinkPlace(App.doc, sd); } catch (e) { console.warn(e); }
+  try { const sd = kfSinkOf(w); if (sd && App.doc) kfSinkFinal(App.doc, sd); } catch (e) { console.warn(e); }
+  try { if (App.doc) kfPipeFollow(App.doc); } catch (e) { console.warn(e); }
   return r; }; }
 
 // ---------- a top box: opens up (lift-up flap) or its doors open to the side
@@ -24009,6 +24096,421 @@ const marbleHqUrl = x => { try { if (!x || !x.hq || !/^https?:$/.test(location.p
         toast(t('{n} is now on all worktops', { n: x.c })); return; } } catch (e) { console.warn(e); } }
   return base.apply(this, arguments);
 }; }
+
+// =====================================================================
+// Online: the log of who did what (every edit, every page, opening / saving / deleting projects…), the analysis page,
+// and the project status (done / cancelled / needs changes) asked from the admin, who approves or declines it.
+// The log and the analysis are for the admin and the super admin; the admin can open them for a member (Permissions › Management).
+// =====================================================================
+addAR({
+  'Activity log': 'السجل', 'Analysis': 'التحليلات', 'Management': 'الإدارة', 'The activity log page': 'صفحة السجل (مين عمل إيه)', 'The analysis page': 'صفحة التحليلات',
+  'The project status buttons (done / cancelled / needs changes)': 'زراير حالة المشروع (تم / ملغي / يحتاج تعديل)', 'Off unless ticked here.': 'مقفولة إلا لو اتعلّم عليها هنا.',
+  'Done': 'تم', 'Cancelled': 'ملغي', 'Needs changes': 'يحتاج تعديل', 'Open again': 'رجّعه مفتوح', 'Project status': 'حالة المشروع', 'In progress': 'شغّال',
+  'Waiting for the admin': 'مستني موافقة الأدمن', 'Sent to the admin for approval.': 'اتبعت للأدمن عشان يوافق.', 'A note for the admin (optional)': 'ملاحظة للأدمن (اختياري)',
+  'Send': 'ابعت', 'Approve': 'موافقة', 'Decline': 'رفض', 'Why? (optional)': 'السبب؟ (اختياري)', 'Requests': 'الطلبات', 'No requests waiting.': 'مفيش طلبات مستنية.',
+  'The admin approved: {p} → {k}': 'الأدمن وافق: {p} ← {k}', 'The admin declined: {p} → {k}': 'الأدمن رفض: {p} ← {k}', 'Reason': 'السبب',
+  'Approved.': 'اتوافق عليه.', 'Declined.': 'اترفض.', 'Answered before.': 'اترد عليه قبل كده.', 'Latest answers': 'آخر الردود',
+  'This page works in the online version.': 'الصفحة دي بتشتغل في النسخة الأونلاين.', 'Run supabase_logs.sql in Supabase first.': 'شغّل ملف supabase_logs.sql في Supabase الأول.',
+  'Time': 'الوقت', 'Person': 'الشخص', 'Project': 'المشروع', 'Page': 'الصفحة', 'Action': 'العملية', 'Details': 'التفاصيل', 'Company': 'الشركة',
+  'Everyone': 'الكل', 'Every action': 'كل العمليات', 'Last 24 hours': 'آخر 24 ساعة', 'Last 7 days': 'آخر 7 أيام', 'Last 30 days': 'آخر 30 يوم', 'Last 90 days': 'آخر 90 يوم', 'Last year': 'آخر سنة', 'All the time': 'كل الوقت',
+  'Load more': 'هات أكتر', 'Export CSV': 'نزّل CSV', 'Refresh': 'تحديث', 'Search a project': 'دوّر على مشروع', 'Every company': 'كل الشركات', 'No rows.': 'مفيش حاجة.',
+  'act.enter': 'دخل البرنامج', 'act.open': 'فتح المشروع', 'act.new': 'مشروع جديد', 'act.save': 'حفظ', 'act.delete': 'مسح مشروع', 'act.edit': 'تعديل', 'act.page': 'كان في صفحة',
+  'act.print': 'طباعة / تحميل', 'act.setup': 'إعداد سريع', 'act.perms': 'غيّر صلاحيات', 'act.state': 'غيّر حالة المشروع', 'act.request': 'طلب من الأدمن', 'act.decide': 'رد على طلب', 'act.leave': 'خرج / قفل الصفحة',
+  'added': 'ضاف', 'removed': 'مسح', 'moved': 'حرّك', 'resized': 'غيّر مقاس', 'changed': 'عدّل', 'the room': 'الأوضة', 'doors and windows': 'الأبواب والشبابيك', 'the colours and materials': 'الألوان والخامات',
+  'the project details': 'بيانات المشروع', 'the settings and prices': 'الإعدادات والأسعار', 'the gas pipe': 'ماسورة الغاز', 'for {n}': 'لمدة {n}',
+  'Overview': 'نظرة عامة', 'Projects': 'المشاريع', 'Total value': 'إجمالي القيمة', 'Average project': 'متوسط المشروع', 'Active people': 'الناس النشطة', 'Edits': 'التعديلات',
+  'Projects by month': 'المشاريع بالشهر', 'Value by month': 'القيمة بالشهر', 'Project status and stage': 'حالة المشاريع ومرحلتها', 'People': 'الناس', 'Time spent': 'الوقت',
+  'Last seen': 'آخر ظهور', 'Most used': 'الأكثر استخدامًا', 'Units': 'الوحدات', 'Appliances': 'الأجهزة', 'Sinks': 'الأحواض', 'Accessories': 'الإكسسوارات', 'Front colours': 'ألوان الضلف',
+  'Marble': 'الرخام', 'Handles': 'المقابض', 'Activity by day': 'النشاط باليوم', 'Time on each page': 'الوقت في كل صفحة', 'Hours of the day': 'ساعات اليوم', 'Top clients': 'أكبر العملاء',
+  'Companies': 'الشركات', 'Analysis of every company': 'تحليلات كل الشركات', 'Activity log of every company': 'سجل كل الشركات', 'Logs and analysis of all companies': 'السجل والتحليلات لكل الشركات',
+  'Back': 'رجوع', 'Logins': 'مرات الدخول', 'Value': 'القيمة', 'Count': 'العدد', 'Stage': 'المرحلة', 'Older projects saved before this version show less detail (they get it when saved again).': 'المشاريع اللي اتحفظت قبل النسخة دي تفاصيلها أقل (بتكمل لما تتحفظ تاني).',
+  'Ask the admin': 'اطلب من الأدمن', 'Opens': 'مرات الفتح', 'Last activity': 'آخر نشاط', 'Users': 'المستخدمين', 'Loading…': 'بيحمّل…',
+});
+const STATE_K = { done: ['✅', 'Done'], cancelled: ['⛔', 'Cancelled'], revision: ['✏️', 'Needs changes'], open: ['↺', 'Open again'] };
+const stateLbl = k => k && STATE_K[k] && k !== 'open' ? STATE_K[k][0] + ' ' + t(STATE_K[k][1]) : '🟢 ' + t('In progress');
+const admAll = () => { try { return permAll(); } catch (e) { return true; } };
+const admSee = k => { try { return admAll() || !!(PERM.p && PERM.p.adm && PERM.p.adm[k] === true); } catch (e) { return false; } };
+const logOnline = () => !!(CLOUD.on && CLOUD.ctx && CLOUD.s);
+const meName = () => (CLOUD.me && (CLOUD.me.name || CLOUD.me.email)) || '';
+const meEmail = () => ((CLOUD.me && CLOUD.me.email) || (CLOUD.s && CLOUD.s.email) || '').toLowerCase();
+
+// ---------- writing the log (sent in small batches)
+const LOG = { q: [], off: false, timer: 0, tab: null, tabAt: Date.now(), base: null, dtimer: 0 };
+function logAdd(action, detail, extra) {
+  if (!logOnline() || LOG.off) return;
+  const d = App.doc;
+  LOG.q.push(Object.assign({ company_id: CLOUD.ctx.cid, name: meName(), project: (d && d.id) || null, project_name: (d && d.meta && d.meta.name) || null, page: App.tab || null, action, detail: detail || null }, extra || {}));
+  if (LOG.q.length >= 25) logFlush(); else { clearTimeout(LOG.timer); LOG.timer = setTimeout(logFlush, 8000); }
+}
+async function logFlush(leaving) {
+  if (!LOG.q.length || !logOnline() || LOG.off) return;
+  const rows = LOG.q.splice(0);
+  try {
+    if (leaving) { fetch(CLOUD.url + '/rest/v1/kds_logs', { method: 'POST', keepalive: true, headers: { apikey: CLOUD.key, 'Content-Type': 'application/json', Authorization: 'Bearer ' + CLOUD.s.access_token, Prefer: 'return=minimal' }, body: JSON.stringify(rows) }).catch(() => {}); return; }
+    await sb('kds_logs', { method: 'POST', prefer: 'return=minimal', body: rows });
+  } catch (e) { if (/kds_logs|does not exist|schema cache|relation/i.test(String(e.message || e))) LOG.off = true; else LOG.q.unshift(...rows.slice(-300)); }
+}
+// what changed between two moments of a project (one log row for a burst of edits)
+function logSnap(d) {
+  if (!d) return null;
+  const it = new Map(); for (const i of d.items || []) it.set(i.id, { def: i.def, p: [Math.round(i.x), Math.round(i.y), i.rot || 0, i.elev || 0], s: [i.w, i.d, i.h], r: JSON.stringify([i.params || {}, i.look || {}, i.fit || {}, !!i.hidden, i.worktop, i.openAngle, i.label]) });
+  return { id: d.id, it, room: JSON.stringify([d.room && d.room.points, d.room && d.room.height, d.room && d.room.walls]), op: JSON.stringify(d.openings || []), st: JSON.stringify(d.style || {}),
+    meta: Object.assign({}, d.meta, { modified: 0 }), set: JSON.stringify(d.settings || {}).length + ':' + JSON.stringify((d.settings && d.settings.pricing) || {}), pipes: JSON.stringify(d.pipes || []) };
+}
+function logDiff(a, b, doc) {
+  if (!a || !b || a.id !== b.id) return null;
+  const lab = (id, def) => { const o = doc.items.find(x => x.id === id); let l = ''; try { l = o ? labelOf(doc, o) : ''; } catch (e) {} const D = DEFS[def]; return (l ? l + ' ' : '') + (D ? t(D.name) : def); };
+  const out = {}, push = (k, v) => { (out[k] = out[k] || []); if (out[k].length < 12) out[k].push(v); };
+  for (const [id, x] of b.it) { const y = a.it.get(id); if (!y) { push('add', lab(id, x.def)); continue; }
+    if (y.def !== x.def) push('chg', lab(id, x.def)); else if (y.s.join() !== x.s.join()) push('size', lab(id, x.def) + ' (' + y.s.map(v => Math.round(v / 10)).join('×') + ' → ' + x.s.map(v => Math.round(v / 10)).join('×') + ')');
+    else if (y.p.join() !== x.p.join()) push('move', lab(id, x.def)); else if (y.r !== x.r) push('chg', lab(id, x.def)); }
+  for (const [id, y] of a.it) if (!b.it.has(id)) { const D = DEFS[y.def]; push('del', D ? t(D.name) : y.def); }
+  if (a.room !== b.room) out.room = 1; if (a.op !== b.op) out.open = 1; if (a.st !== b.st) out.style = 1; if (a.set !== b.set) out.settings = 1; if (a.pipes !== b.pipes) out.pipes = 1;
+  const mk = Object.keys(Object.assign({}, a.meta, b.meta)).filter(k => k !== 'modified' && JSON.stringify(a.meta[k]) !== JSON.stringify(b.meta[k])); if (mk.length) out.meta = mk;
+  return Object.keys(out).length ? out : null;
+}
+function logEditsNow() {
+  clearTimeout(LOG.dtimer); LOG.dtimer = 0;
+  const d = App.doc; if (!d) return; const cur = logSnap(d);
+  if (!LOG.base || LOG.base.id !== d.id) { LOG.base = cur; return; }
+  const df = logDiff(LOG.base, cur, d); LOG.base = cur; if (df) logAdd('edit', df);
+}
+{ const base = changed; changed = function () { const r = base.apply(this, arguments); try { if (logOnline() && !LOG.off) { clearTimeout(LOG.dtimer); LOG.dtimer = setTimeout(logEditsNow, 2500); } } catch (e) {} return r; }; }
+{ const base = doUndo; doUndo = function () { const r = base.apply(this, arguments); try { if (logOnline()) { clearTimeout(LOG.dtimer); LOG.dtimer = setTimeout(logEditsNow, 2500); } } catch (e) {} return r; }; }
+{ const base = doRedo; doRedo = function () { const r = base.apply(this, arguments); try { if (logOnline()) { clearTimeout(LOG.dtimer); LOG.dtimer = setTimeout(logEditsNow, 2500); } } catch (e) {} return r; }; }
+{ const base = openDoc; openDoc = function (d) {
+  try { if (LOG.dtimer) logEditsNow(); } catch (e) {}
+  const r = base.apply(this, arguments);
+  try { LOG.base = logSnap(App.doc); if (App.doc && App.doc.meta && App.doc.meta.name && (LOG.lastOpen !== App.doc.id)) { LOG.lastOpen = App.doc.id; logAdd('open'); } } catch (e) {}
+  return r; }; }
+// the pages: how long on each
+function logPageNow(leaving) {
+  const now = Date.now(); if (LOG.tab && now - LOG.tabAt > 2000) logAdd('page', null, { page: LOG.tab, dur: Math.round((now - LOG.tabAt) / 1000) });
+  LOG.tabAt = now; if (leaving) LOG.tab = null;
+}
+{ const base = renderAll; renderAll = function () { const r = base.apply(this, arguments);
+  try { if (logOnline() && App.tab !== LOG.tab) { logPageNow(); LOG.tab = App.tab; LOG.tabAt = Date.now(); } } catch (e) {}
+  return r; }; }
+document.addEventListener('visibilitychange', () => { try { if (!logOnline()) return;
+  if (document.visibilityState === 'hidden') { if (LOG.dtimer) logEditsNow(); const tb = LOG.tab; logPageNow(true); LOG.tab = tb; logFlush(true); } else LOG.tabAt = Date.now(); } catch (e) {} });
+window.addEventListener('pagehide', () => { try { if (!logOnline()) return; if (LOG.dtimer) logEditsNow(); logPageNow(true); logAdd('leave'); logFlush(true); } catch (e) {} });
+// the actions
+{ const base = newProject; newProject = async function () { const r = await base.apply(this, arguments); try { if (App.doc) { LOG.base = logSnap(App.doc); logAdd('new'); } } catch (e) {} return r; }; }
+{ const base = createFromWizard; createFromWizard = function (w) { const r = base.apply(this, arguments); try { LOG.base = logSnap(App.doc); logAdd('setup', { shape: w && w.shape, auto: !!(w && w.auto && w.auto.on) }); } catch (e) {} return r; }; }
+{ const base = LS.del; LS.del = function (k) { try { if (typeof k === 'string' && /^kds\.p\./.test(k) && logOnline()) { const id = k.slice(6), r = (LS.get('kds.index', []) || []).find(x => x.id === id); logAdd('delete', { name: r && r.name }, { project: id, project_name: (r && r.name) || null }); } } catch (e) {} return base.apply(LS, arguments); }; }
+{ const base = window.print; window.print = function () { try { logAdd('print', { page: App.tab }); } catch (e) {} return base.apply(window, arguments); }; }
+{ const base = sb; sb = async function (path, o) { try { if (o && o.method === 'PATCH' && /^members\?id=eq\./.test(path) && o.body && o.body.perms) logAdd('perms', { member: path.split('eq.')[1] }); } catch (e) {} return base.apply(this, arguments); }; }
+setTimeout(() => { try { if (logOnline() && !sessionStorage.getItem('kds.logged.' + CLOUD.ctx.cid)) { sessionStorage.setItem('kds.logged.' + CLOUD.ctx.cid, '1'); logAdd('enter', { role: CLOUD.ctx.role }); } } catch (e) {} }, 3000);
+
+// ---------- what each project uses, kept in the projects list (for the analysis), and its status
+function docUses(d) {
+  const g = {}, add = (k, v) => { if (!v) return; (g[k] = g[k] || {}); g[k][v] = (g[k][v] || 0) + 1; };
+  for (const it of d.items || []) { const D = DEFS[it.def]; if (!D || it.hidden) continue; const P = it.params || {};
+    if (/sink/.test(it.def) && !/^base_/.test(it.def)) add('sinks', it.def); else if (isCab(it)) add('units', it.def); else if (D.cat === 'appliance' || /^app_/.test(it.def)) add('apps', it.def);
+    if (P.bz) add('acc', P.bz); for (const a of P.accItems || []) if (a !== P.bz) add('acc', a); if (P.acc && !P.bz) add('acc', 'acc:' + P.acc); if (P.rack) add('acc', 'rack'); }
+  const S = d.style || {}, f = S.front || {}, w = S.worktop || {}, hd = S.handle || {};
+  return { units: g.units || {}, apps: g.apps || {}, sinks: g.sinks || {}, acc: g.acc || {}, front: f.code || f.cname || f.c || f.color || '', worktop: w.code || w.cname || '', handle: hd.style || '' };
+}
+{ const base = saveProject; saveProject = function () {
+  const r = base.apply(this, arguments);
+  try { if (r && App.doc) { const d = App.doc, idx = LS.get('kds.index', []), e = idx.find(x => x.id === d.id);
+      if (e) { e.state = d.meta.state || ''; e.uses = docUses(d); e.created = d.meta.created || e.created || ''; e.by = d.meta.by || e.by || meEmail(); LS.set('kds.index', idx); }
+      if (LOG.dtimer) logEditsNow(); let total = null; try { total = e && e.total; } catch (x) {} logAdd('save', { total }); } } catch (e) { console.warn(e); }
+  return r; }; }
+
+// ---------- the project status: the admin changes it; the others ask the admin
+const REQ = { pend: [], mine: [], recent: [], off: false, timer: 0 };
+async function stateApply(id, kind, why) {
+  const st = kind === 'open' ? '' : kind;
+  if (App.doc && App.doc.id === id) { edit(() => { App.doc.meta.state = st; }); saveProject(); }
+  else {
+    let d = LS.get('kds.p.' + id, null);
+    if (!d && logOnline()) { try { const r = await sb('company_data?select=v&company_id=eq.' + CLOUD.ctx.cid + '&k=eq.' + encodeURIComponent('kds.p.' + id)); d = r && r[0] && r[0].v ? JSON.parse(r[0].v) : null; } catch (e) {} }
+    if (!d) { toast(t('Project data not found')); return false; }
+    d.meta.state = st; d.meta.modified = new Date().toISOString(); LS.set('kds.p.' + id, d);
+    const idx = LS.get('kds.index', []), e = idx.find(x => x.id === id); if (e) { e.state = st; e.modified = d.meta.modified; LS.set('kds.index', idx); }
+  }
+  logAdd('state', { kind, why: why || null }, { project: id, project_name: (LS.get('kds.index', []).find(x => x.id === id) || {}).name || null });
+  try { if (App.tab === 'projects') renderProjects(); renderTop(); } catch (e) {}
+  return true;
+}
+async function stateAsk(id, name, kind) {
+  if (!admSee('state')) { toast(t('You do not have permission for this.')); return; }
+  if (admAll()) { const ok = await stateApply(id, kind); if (ok) toast(stateLbl(kind === 'open' ? '' : kind)); return; }
+  if (REQ.pend.some(r => r.project === id && r.status === 'pending') || REQ.mine.some(r => r.project === id && r.status === 'pending')) { toast(t('Waiting for the admin')); return; }
+  const note = h('textarea', { rows: 3, placeholder: t('A note for the admin (optional)') });
+  const ov = h('div', { class: 'modal', onclick: e => { if (e.target === ov) ov.remove(); } }, h('div', { class: 'mbox' },
+    h('h3', null, '📌 ' + t('Ask the admin') + ': ' + stateLbl(kind === 'open' ? '' : kind)), h('p', { class: 'note' }, name || ''), note,
+    h('div', { class: 'mbtns' }, h('button', { class: 'primary', onclick: async () => { try {
+        await sb('kds_requests', { method: 'POST', prefer: 'return=minimal', body: { company_id: CLOUD.ctx.cid, project: id, project_name: name || null, kind, note: note.value.trim() || null, by_name: meName() } });
+        ov.remove(); toast(t('Sent to the admin for approval.')); logAdd('request', { kind, note: note.value.trim() || null }, { project: id, project_name: name || null }); reqPoll();
+      } catch (e) { toast(/kds_requests|does not exist|schema cache/i.test(String(e.message || e)) ? t('Run supabase_logs.sql in Supabase first.') : String(e.message || e)); } } }, t('Send')),
+      h('button', { onclick: () => ov.remove() }, t('Cancel')))));
+  document.body.append(ov); note.focus();
+}
+function stateMenuBtn(id, name, cur, small) {
+  const pend = REQ.mine.concat(REQ.pend).find(r => r.project === id && r.status === 'pending');
+  const b = h('button', { type: 'button', class: 'small statebtn' + (cur ? ' st-' + cur : '') + (pend ? ' st-wait' : ''), title: t('Project status') }, (pend ? '⏳ ' : '') + (small ? (cur ? STATE_K[cur][0] : '🟢') : stateLbl(cur)) + ' ▾');
+  b.addEventListener('click', e => { e.stopPropagation(); document.querySelectorAll('.statepop').forEach(x => x.remove());
+    const r = b.getBoundingClientRect(), pop = h('div', { class: 'statepop', style: `top:${Math.round(r.bottom + 4)}px;left:${Math.round(Math.min(r.left, innerWidth - 230))}px` },
+      pend ? h('div', { class: 'note' }, '⏳ ' + t('Waiting for the admin') + ': ' + stateLbl(pend.kind)) : null,
+      ...['done', 'cancelled', 'revision', 'open'].filter(k => k !== (cur || 'open')).map(k => h('button', { type: 'button', onclick: () => { pop.remove(); stateAsk(id, name, k); } }, STATE_K[k][0] + ' ' + t(STATE_K[k][1]) + (admAll() ? '' : ' (' + t('Ask the admin') + ')'))));
+    document.body.append(pop); setTimeout(() => document.addEventListener('click', () => pop.remove(), { once: true }), 0); });
+  return b;
+}
+// requests: the admin sees what waits; the one who asked sees the answer
+async function reqPoll() {
+  if (!logOnline() || REQ.off) return;
+  try {
+    const cid = CLOUD.ctx.cid;
+    if (admAll()) { REQ.pend = await sb('kds_requests?select=*&company_id=eq.' + cid + '&status=eq.pending&order=at.desc') || []; }
+    REQ.mine = await sb('kds_requests?select=*&company_id=eq.' + cid + '&by_email=eq.' + encodeURIComponent(meEmail()) + '&order=at.desc&limit=30') || [];
+    for (const r of REQ.mine.filter(x => x.status !== 'pending' && !x.seen)) reqNotice(r);
+  } catch (e) { if (/kds_requests|does not exist|schema cache/i.test(String(e.message || e))) REQ.off = true; }
+  try { admBar(); } catch (e) {}
+}
+function reqNotice(r) {
+  if (document.querySelector('.reqnote[data-id="' + r.id + '"]')) return;
+  const ok = r.status === 'approved', k = stateLbl(r.kind === 'open' ? '' : r.kind);
+  const box = document.querySelector('#reqnotes') || (() => { const b = h('div', { id: 'reqnotes' }); document.body.append(b); return b; })();
+  const el = h('div', { class: 'reqnote ' + (ok ? 'ok' : 'bad'), 'data-id': r.id }, h('span', null, (ok ? '✅ ' : '⛔ ') + t(ok ? 'The admin approved: {p} → {k}' : 'The admin declined: {p} → {k}', { p: r.project_name || '', k }) + (r.reason ? ' · ' + t('Reason') + ': ' + r.reason : '')),
+    h('button', { type: 'button', class: 'libx', onclick: async () => { el.remove(); try { await sb('rpc/kds_req_seen', { method: 'POST', body: { rid: r.id } }); r.seen = true; } catch (e) {} } }, '✕'));
+  box.append(el);
+}
+async function reqDecide(r, ok) {
+  let why = null;
+  if (!ok) { why = await new Promise(res => { const i = h('input', { placeholder: t('Why? (optional)') }); const ov = h('div', { class: 'modal' }, h('div', { class: 'mbox' }, h('h3', null, '⛔ ' + t('Decline') + ': ' + (r.project_name || '')), i,
+      h('div', { class: 'mbtns' }, h('button', { class: 'primary', onclick: () => { ov.remove(); res(i.value.trim()); } }, t('Decline')), h('button', { onclick: () => { ov.remove(); res(false); } }, t('Cancel'))))); document.body.append(ov); i.focus(); });
+    if (why === false) return; }
+  try {
+    // approving does it: the project gets its new status (and the request is marked)
+    if (ok) { const done = await stateApply(r.project, r.kind); if (!done) return; }
+    const st = await sb('rpc/kds_req_decide', { method: 'POST', body: { rid: r.id, ok, why: why || null } });
+    toast(st === (ok ? 'approved' : 'declined') ? t(ok ? 'Approved.' : 'Declined.') : t('Answered before.'));
+    logAdd('decide', { ok, kind: r.kind, by: r.by_email, why: why || null }, { project: r.project, project_name: r.project_name });
+  } catch (e) { toast(String(e.message || e)); }
+  reqPoll(); const p = document.querySelector('.reqpanel'); if (p) { p.closest('.modal')?.remove(); reqPanel(); }
+}
+async function reqPanel() {
+  let recent = []; try { recent = await sb('kds_requests?select=*&company_id=eq.' + CLOUD.ctx.cid + '&status=neq.pending&order=decided_at.desc&limit=15') || []; } catch (e) {}
+  const kn = r => stateLbl(r.kind === 'open' ? '' : r.kind), when = s => s ? new Date(s).toLocaleString(App.lang === 'ar' ? 'ar-EG' : 'en-GB') : '';
+  const ov = h('div', { class: 'modal', onclick: e => { if (e.target === ov) ov.remove(); } }, h('div', { class: 'mbox reqpanel' },
+    h('h3', null, '🔔 ' + t('Requests')),
+    REQ.pend.length ? h('div', { class: 'reqlist' }, REQ.pend.map(r => h('div', { class: 'reqrow' },
+      h('div', null, h('b', null, r.project_name || r.project), ' → ', h('b', null, kn(r)), h('small', null, (r.by_name || r.by_email) + ' · ' + when(r.at)), r.note ? h('p', { class: 'note' }, '“' + r.note + '”') : null),
+      h('div', { class: 'reqacts' }, h('button', { class: 'small primary', onclick: () => reqDecide(r, true) }, '✓ ' + t('Approve')), h('button', { class: 'small danger', onclick: () => reqDecide(r, false) }, '✕ ' + t('Decline'))))))
+      : h('p', { class: 'note' }, t('No requests waiting.')),
+    recent.length ? h('div', null, h('h4', null, t('Latest answers')), h('div', { class: 'reqlist' }, recent.map(r => h('div', { class: 'reqrow done' },
+      h('div', null, h('b', null, r.project_name || r.project), ' → ', kn(r), h('small', null, (r.by_name || r.by_email) + ' · ' + (r.status === 'approved' ? '✅ ' + t('Approve') : '⛔ ' + t('Decline')) + (r.reason ? ' · ' + r.reason : '') + ' · ' + when(r.decided_at))))))) : null,
+    h('div', { class: 'mbtns' }, h('button', { onclick: () => ov.remove() }, t('Close')))));
+  document.body.append(ov);
+}
+// the bar at the top: 🔔 requests (admin), and the status of the open project
+function admBar() {
+  const top = $('#top'); if (!top) return; let bar = $('#admbar');
+  if (!bar) { bar = h('span', { id: 'admbar' }); const g = top.querySelector('.u2gear') || $('#savestate'); if (g) g.before(bar); else top.append(bar); }
+  bar.textContent = '';
+  if (!logOnline()) return;
+  if (admAll() && !REQ.off) bar.append(h('button', { type: 'button', class: 'small reqbell' + (REQ.pend.length ? ' on' : ''), title: t('Requests'), onclick: reqPanel }, '🔔' + (REQ.pend.length ? ' ' + REQ.pend.length : '')));
+  const d = App.doc; if (d && admSee('state') && (LS.get('kds.index', []) || []).some(x => x.id === d.id)) bar.append(stateMenuBtn(d.id, d.meta.name, d.meta.state || ''));
+}
+{ const base = renderTop; renderTop = function () { const r = base.apply(this, arguments); try { admBar(); } catch (e) {} return r; }; }
+setTimeout(() => { if (!logOnline()) return; reqPoll(); REQ.timer = setInterval(reqPoll, 30000); }, 4000);
+// the projects page: the status of each project
+{ const base = renderProjects; renderProjects = function () { const r = base.apply(this, arguments);
+  try { const v = $('#view-projects'); const idx = LS.get('kds.index', []), rows = v ? [...v.querySelectorAll('table.tbl tbody tr')] : [];
+    if (rows.length === idx.length) rows.forEach((tr, i) => { const x = idx[i]; const td = tr.children[2]; if (!td || td.querySelector('.statecell')) return;
+      const cell = h('div', { class: 'statecell' }, h('small', null, t((STATUSES.find(s => s[0] === x.status) || [, x.status || ''])[1] || '')), admSee('state') ? stateMenuBtn(x.id, x.name, x.state || '', false) : h('span', { class: 'statebadge' }, stateLbl(x.state)));
+      td.textContent = ''; td.append(cell); }); } catch (e) { console.warn(e); }
+  return r; }; }
+
+// ---------- the permissions: Management (off unless ticked)
+{ const base = permExtra; permExtra = function (P, m) { const el = base.apply(this, arguments);
+  try { P.adm = P.adm || {}; const tk = k => { const c = h('input', { type: 'checkbox', checked: P.adm[k] === true || null }); c.addEventListener('change', () => { P.adm[k] = c.checked; }); return c; };
+    const sec = h('div', { class: 'pmrow pmadm' }, h('b', null, '🛡 ' + t('Management')), h('small', { class: 'note' }, t('Off unless ticked here.')),
+      h('div', { class: 'pmsub' }, h('label', null, tk('logs'), h('span', null, '📜 ' + t('The activity log page'))), h('label', null, tk('analysis'), h('span', null, '📊 ' + t('The analysis page'))),
+        h('label', null, tk('state'), h('span', null, '📌 ' + t('The project status buttons (done / cancelled / needs changes)')))));
+    return h('div', null, el, sec); } catch (e) { console.warn(e); return el; } }; }
+// the two pages are not in the "pages he sees" list (they have their own ticks above)
+{ const base = permDialog; permDialog = function () { const keep = TABS.slice(); for (let i = TABS.length - 1; i >= 0; i--) if (TABS[i][0] === 'logs' || TABS[i][0] === 'analysis') TABS.splice(i, 1);
+  try { return base.apply(this, arguments); } finally { TABS.length = 0; TABS.push(...keep); } }; }
+
+// ---------- the two pages
+const ADMV = [['logs', 'Activity log'], ['analysis', 'Analysis']];
+(function addAdmViews() {
+  const ref = document.getElementById('view-guide'); if (!ref) { setTimeout(addAdmViews, 50); return; }
+  for (const [k] of ADMV) if (!document.getElementById('view-' + k)) ref.parentNode.insertBefore(h('section', { id: 'view-' + k, class: 'view' }), ref);
+  const gi = TABS.findIndex(x => x[0] === 'settings'); for (const x of ADMV) if (!TABS.some(y => y[0] === x[0])) TABS.splice(gi, 0, x);
+})();
+function admHide() {
+  for (const [k, l] of ADMV) { const ok = logOnline() ? admSee(k) : false;
+    for (const b of document.querySelectorAll('#top nav.tabs > button, .u2pop .u2item')) if ((b.textContent || '').trim() === t(l)) b.classList.toggle('pm-hid', !ok);
+    if (App.tab === k && !ok) { App.tab = 'design'; setTimeout(renderAll, 0); } }
+}
+{ const base = renderAll; renderAll = function () { const r = base.apply(this, arguments);
+  try { admHide(); if (App.tab === 'logs') renderLogsPage($('#view-logs')); else if (App.tab === 'analysis') renderAnalysisPage($('#view-analysis')); } catch (e) { console.warn(e); }
+  return r; }; }
+{ const base = renderTop; renderTop = function () { const r = base.apply(this, arguments); try { admHide(); } catch (e) {} return r; }; }
+document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-u2m=more]')) setTimeout(admHide, 0); }, true);
+
+// ---------- reading the log
+const ACT_KEYS = ['enter', 'open', 'new', 'save', 'edit', 'page', 'print', 'setup', 'delete', 'state', 'request', 'decide', 'perms', 'leave'];
+const RANGES = [[1, 'Last 24 hours'], [7, 'Last 7 days'], [30, 'Last 30 days'], [90, 'Last 90 days'], [365, 'Last year'], [0, 'All the time']];
+const tabName = k => { const x = TABS.find(y => y[0] === k); return x ? t(x[1]) : (k || ''); };
+const durTxt = s => s == null ? '' : s < 60 ? s + 's' : s < 3600 ? Math.round(s / 60) + 'm' : (s / 3600).toFixed(1) + 'h';
+function logDetailTxt(r) {
+  const d = r.detail || {}, J = (a, w) => a && a.length ? t(w) + ' ' + a.join('، ') : null;
+  if (r.action === 'edit') return [J(d.add, 'added'), J(d.del, 'removed'), J(d.move, 'moved'), J(d.size, 'resized'), J(d.chg, 'changed'),
+    d.room ? t('changed') + ' ' + t('the room') : null, d.open ? t('changed') + ' ' + t('doors and windows') : null, d.style ? t('changed') + ' ' + t('the colours and materials') : null,
+    d.meta ? t('changed') + ' ' + t('the project details') + ' (' + d.meta.join(', ') + ')' : null, d.settings ? t('changed') + ' ' + t('the settings and prices') : null, d.pipes ? t('changed') + ' ' + t('the gas pipe') : null].filter(Boolean).join(' · ');
+  if (r.action === 'page') return tabName(r.page) + ' · ' + t('for {n}', { n: durTxt(r.dur) });
+  if (r.action === 'state' || r.action === 'request') return stateLbl(d.kind === 'open' ? '' : d.kind) + (d.note ? ' · “' + d.note + '”' : '') + (d.why ? ' · ' + d.why : '');
+  if (r.action === 'decide') return (d.ok ? '✅ ' + t('Approve') : '⛔ ' + t('Decline')) + ' · ' + stateLbl(d.kind === 'open' ? '' : d.kind) + ' · ' + (d.by || '') + (d.why ? ' · ' + d.why : '');
+  if (r.action === 'save' && d.total != null) return t('Total') + ': ' + fmtMoney(d.total);
+  if (r.action === 'print') return tabName(d.page);
+  if (r.action === 'delete') return d.name || '';
+  if (r.action === 'enter') return d.role === 'admin' ? t('Admin') : d.role === 'super' ? '★ ' + t('Super admin') : d.role ? t('Staff') : '';
+  return '';
+}
+async function logFetch(o) {
+  let q = 'kds_logs?select=*&order=at.desc&limit=' + (o.limit || 400);
+  if (o.cid) q += '&company_id=eq.' + o.cid;
+  if (o.days) q += '&at=gte.' + encodeURIComponent(new Date(Date.now() - o.days * 864e5).toISOString());
+  if (o.before) q += '&at=lt.' + encodeURIComponent(o.before);
+  if (o.email) q += '&email=eq.' + encodeURIComponent(o.email);
+  if (o.action) q += '&action=eq.' + o.action;
+  if (o.project) q += '&project_name=ilike.' + encodeURIComponent('*' + o.project + '*');
+  return await sb(q) || [];
+}
+const LOGV = { days: 7, email: '', action: '', project: '', cid: '' };
+async function renderLogsPage(v, glob) {
+  if (!v) return; v.innerHTML = '';
+  if (!glob && !logOnline()) { v.append(h('div', { class: 'card pad' }, h('p', null, t('This page works in the online version.')))); return; }
+  const people = new Map(), body = h('tbody'), more = h('button', { class: 'small' }, t('Load more')), state = h('p', { class: 'note' }, t('Loading…'));
+  let rows = [];
+  const sel = (val, opts, on) => { const s = h('select', null, opts.map(([k, l]) => h('option', { value: k, selected: String(k) === String(val) || null }, l))); s.addEventListener('change', () => on(s.value)); return s; };
+  const cos = glob ? glob.cos : null, coName = id => ((cos || []).find(c => c.id === id) || {}).name || '';
+  const draw = () => { body.textContent = '';
+    for (const r of rows) body.append(h('tr', null, h('td', { class: 'nowrap' }, new Date(r.at).toLocaleString(App.lang === 'ar' ? 'ar-EG' : 'en-GB')), glob ? h('td', null, coName(r.company_id)) : null,
+      h('td', null, h('b', null, r.name || r.email), r.name && r.name !== r.email ? h('small', { class: 'note', dir: 'ltr' }, ' ' + r.email) : null), h('td', null, r.project_name || ''), h('td', null, tabName(r.page)),
+      h('td', null, h('span', { class: 'logact a-' + r.action }, t('act.' + r.action))), h('td', { class: 'logdet' }, logDetailTxt(r)))); };
+  const load = async (append) => {
+    state.textContent = t('Loading…');
+    try { const got = await logFetch({ cid: glob ? LOGV.cid : CLOUD.ctx.cid, days: LOGV.days, email: LOGV.email, action: LOGV.action, project: LOGV.project, before: append && rows.length ? rows[rows.length - 1].at : null });
+      rows = append ? rows.concat(got) : got; for (const r of rows) if (!people.has(r.email)) people.set(r.email, r.name || r.email);
+      state.textContent = rows.length ? '' : t('No rows.'); more.style.display = got.length >= 400 ? '' : 'none'; draw(); drawFilters(); }
+    catch (e) { state.textContent = /kds_logs|does not exist|schema cache/i.test(String(e.message || e)) ? t('Run supabase_logs.sql in Supabase first.') : String(e.message || e); }
+  };
+  more.onclick = () => load(true);
+  const filt = h('div', { class: 'logfilt' });
+  const proj = h('input', { type: 'search', placeholder: '🔍 ' + t('Search a project'), value: LOGV.project }); proj.addEventListener('change', () => { LOGV.project = proj.value.trim(); load(); });
+  const drawFilters = () => { filt.textContent = '';
+    filt.append(sel(LOGV.days, RANGES.map(([d, l]) => [d, t(l)]), v2 => { LOGV.days = +v2; load(); }),
+      glob ? sel(LOGV.cid, [['', t('Every company')], ...cos.map(c => [c.id, c.name])], v2 => { LOGV.cid = v2; load(); }) : null,
+      sel(LOGV.email, [['', t('Everyone')], ...[...people].map(([e, n]) => [e, n + (n !== e ? ' (' + e + ')' : '')])], v2 => { LOGV.email = v2; load(); }),
+      sel(LOGV.action, [['', t('Every action')], ...ACT_KEYS.map(k => [k, t('act.' + k)])], v2 => { LOGV.action = v2; load(); }), proj,
+      h('button', { class: 'small', onclick: () => load() }, '↻ ' + t('Refresh')),
+      h('button', { class: 'small', onclick: () => { const L = [['time', 'company', 'person', 'email', 'project', 'page', 'action', 'details', 'seconds'].join(',')].concat(rows.map(r => [r.at, coName(r.company_id), r.name, r.email, r.project_name, tabName(r.page), t('act.' + r.action), logDetailTxt(r), r.dur || ''].map(x => '"' + String(x == null ? '' : x).replace(/"/g, '""') + '"').join(',')));
+        download('activity-log.csv', '﻿' + L.join('\n'), 'text/csv'); } }, '⬇ ' + t('Export CSV'))); };
+  drawFilters();
+  v.append(h('div', { class: 'vhead' }, h('h2', null, '📜 ' + (glob ? t('Activity log of every company') : t('Activity log'))), h('div', { class: 'grow' }), glob ? h('button', { onclick: glob.back }, '← ' + t('Back')) : null),
+    h('div', { class: 'card' }, filt, state, h('div', { class: 'logwrap' }, h('table', { class: 'tbl logtbl' }, h('thead', null, h('tr', null, [t('Time'), glob ? t('Company') : null, t('Person'), t('Project'), t('Page'), t('Action'), t('Details')].filter(Boolean).map(x => h('th', null, x)))), body)), more));
+  await load();
+}
+
+// ---------- the analysis
+const ANV = { days: 365, who: '' };
+const svgBars = (data, o = {}) => { // data: [[label, value]]
+  const W = 640, H = o.h || 180, pad = 26, n = Math.max(1, data.length), bw = (W - pad * 2) / n, mx = Math.max(1, ...data.map(d => d[1]));
+  return '<svg viewBox="0 0 ' + W + ' ' + (H + 34) + '" class="anchart" role="img">' + data.map((d, i) => { const hh = Math.round((H - 20) * d[1] / mx), x = pad + i * bw + bw * .15, y = H - hh;
+    return '<rect x="' + x.toFixed(1) + '" y="' + y + '" width="' + (bw * .7).toFixed(1) + '" height="' + hh + '" rx="3" class="anbar"><title>' + esc(d[0]) + ': ' + esc(o.fmt ? o.fmt(d[1]) : d[1]) + '</title></rect>'
+      + (d[1] ? '<text x="' + (x + bw * .35).toFixed(1) + '" y="' + (y - 4) + '" text-anchor="middle" class="anval">' + esc(o.fmt ? o.fmt(d[1]) : d[1]) + '</text>' : '')
+      + (n <= 31 || i % Math.ceil(n / 16) === 0 ? '<text x="' + (x + bw * .35).toFixed(1) + '" y="' + (H + 14) + '" text-anchor="middle" class="anlab">' + esc(d[0]) + '</text>' : ''); }).join('') + '<line x1="' + pad + '" x2="' + (W - pad) + '" y1="' + H + '" y2="' + H + '" class="anaxis"/></svg>'; };
+const kShort = v => v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : v >= 1e3 ? Math.round(v / 1e3) + 'k' : String(Math.round(v));
+function topList(obj, n, name, fmt) { const L = Object.entries(obj).sort((a, b) => b[1] - a[1]).slice(0, n || 10), mx = Math.max(1, ...L.map(x => x[1]));
+  return L.length ? h('div', { class: 'antop' }, L.map(([k, v]) => h('div', { class: 'antrow' }, h('span', null, name ? name(k) : k), h('i', { style: 'width:' + Math.round(100 * v / mx) + '%' }), h('b', null, fmt ? fmt(v) : String(v))))) : h('p', { class: 'note' }, t('No rows.')); }
+const defName = k => DEFS[k] ? t(DEFS[k].name) : k;
+const accName = k => { if (/^acc:/.test(k)) return t(k.slice(4)); if (k === 'rack') return t('Dish rack'); try { const b = bzOfCode(k); if (b) return (App.lang === 'ar' ? b.p.ar : b.p.en) + ' · ' + k; } catch (e) {} return k; };
+async function renderAnalysisPage(v, glob) {
+  if (!v) return; v.innerHTML = '';
+  if (!glob && !logOnline()) { v.append(h('div', { class: 'card pad' }, h('p', null, t('This page works in the online version.')))); return; }
+  const wrap = h('div', { class: 'anwrap' }, h('p', { class: 'note' }, t('Loading…')));
+  const sel = (val, opts, on) => { const s = h('select', null, opts.map(([k, l]) => h('option', { value: k, selected: String(k) === String(val) || null }, l))); s.addEventListener('change', () => on(s.value)); return s; };
+  v.append(h('div', { class: 'vhead' }, h('h2', null, '📊 ' + (glob ? t('Analysis of every company') : t('Analysis'))), h('div', { class: 'grow' }),
+    sel(ANV.days, RANGES.filter(r => r[0] !== 1).map(([d, l]) => [d, t(l)]), x => { ANV.days = +x; renderAnalysisPage(v, glob); }),
+    h('button', { class: 'small', onclick: () => renderAnalysisPage(v, glob) }, '↻ ' + t('Refresh')), glob ? h('button', { onclick: glob.back }, '← ' + t('Back')) : null), wrap);
+  // the data: the projects list (with what each one uses) and the log
+  let projects = [], logs = [], cos = glob ? glob.cos : [];
+  try {
+    if (glob) { const rs = await sb('company_data?select=company_id,v&k=eq.kds.index&deleted=eq.false') || []; for (const r of rs) { let L = []; try { L = JSON.parse(r.v) || []; } catch (e) {} for (const x of L) projects.push(Object.assign({ company_id: r.company_id }, x)); } }
+    else { projects = (LS.get('kds.index', []) || []).map(x => { const y = Object.assign({ company_id: CLOUD.ctx.cid }, x); if (!y.uses) { const d = LS.get('kds.p.' + x.id, null); if (d) { try { y.uses = docUses(d); y.created = y.created || (d.meta && d.meta.created); y.state = y.state || (d.meta && d.meta.state) || ''; } catch (e) {} } } return y; }); }
+    let before = null; for (let k = 0; k < 10; k++) { const got = await logFetch({ cid: glob ? '' : CLOUD.ctx.cid, days: ANV.days, before, limit: 1000 }); logs = logs.concat(got); if (got.length < 1000) break; before = got[got.length - 1].at; }
+  } catch (e) { wrap.textContent = ''; wrap.append(h('p', { class: 'note bad' }, /kds_logs|does not exist|schema cache/i.test(String(e.message || e)) ? t('Run supabase_logs.sql in Supabase first.') : String(e.message || e))); if (!projects.length) return; }
+  const from = ANV.days ? Date.now() - ANV.days * 864e5 : 0, dOf = x => Date.parse(x.created || x.modified || 0) || 0;
+  const P = projects.filter(x => dOf(x) >= from), money = x => +x.total || 0, sum = L => L.reduce((s, x) => s + money(x), 0);
+  const people = new Map(); for (const r of logs) { const p = people.get(r.email) || { name: r.name || r.email, email: r.email, edits: 0, secs: 0, opens: 0, enters: 0, last: r.at, company_id: r.company_id }; if (r.at > p.last) p.last = r.at;
+    if (r.action === 'edit') p.edits++; if (r.action === 'page') p.secs += r.dur || 0; if (r.action === 'open') p.opens++; if (r.action === 'enter') p.enters++; people.set(r.email, p); }
+  const card = (title, ...kids) => h('section', { class: 'card ansec' }, h('h3', null, title), ...kids);
+  const kpi = (l, v2) => h('div', { class: 'ankpi' }, h('small', null, t(l)), h('b', null, v2));
+  const cnt = k => P.filter(x => (x.state || '') === k).length;
+  wrap.textContent = '';
+  // 1. overview
+  wrap.append(card('📌 ' + t('Overview'), h('div', { class: 'ankpis' }, glob ? kpi('Companies', String(cos.length)) : null, kpi('Projects', String(P.length)), kpi('Total value', fmtMoney(sum(P))), kpi('Average project', fmtMoney(P.length ? sum(P) / P.length : 0)),
+    kpi('Done', String(cnt('done'))), kpi('Cancelled', String(cnt('cancelled'))), kpi('Needs changes', String(cnt('revision'))), kpi('In progress', String(P.length - cnt('done') - cnt('cancelled') - cnt('revision'))),
+    kpi('Active people', String(people.size)), kpi('Edits', String(logs.filter(r => r.action === 'edit').length)), kpi('Logins', String(logs.filter(r => r.action === 'enter').length)))));
+  // 2. every company (super admin)
+  if (glob) wrap.append(card('🏢 ' + t('Companies'), h('div', { class: 'logwrap' }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, [t('Company'), t('Projects'), t('Total value'), t('Done'), t('Users'), t('Edits'), t('Last activity')].map(x => h('th', null, x)))),
+    h('tbody', null, cos.map(c => { const cp = P.filter(x => x.company_id === c.id), cl = logs.filter(r => r.company_id === c.id); return h('tr', null, h('td', null, h('b', null, c.name)), h('td', null, String(cp.length)), h('td', null, fmtMoney(sum(cp))), h('td', null, String(cp.filter(x => x.state === 'done').length)),
+      h('td', null, String(new Set(cl.map(r => r.email)).size)), h('td', null, String(cl.filter(r => r.action === 'edit').length)), h('td', null, cl[0] ? new Date(cl[0].at).toLocaleString(App.lang === 'ar' ? 'ar-EG' : 'en-GB') : '—')); }))))));
+  // 3. by month
+  const months = []; { const now = new Date(); const n = ANV.days && ANV.days <= 90 ? 3 : 12; for (let i = n - 1; i >= 0; i--) { const d = new Date(now.getFullYear(), now.getMonth() - i, 1); months.push([d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'), d]); } }
+  const mKey = x => { const d = new Date(dOf(x)); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
+  const mLab = d => d.toLocaleString(App.lang === 'ar' ? 'ar-EG' : 'en-GB', { month: 'short' });
+  wrap.append(card('📅 ' + t('Projects by month'), h('div', { html: svgBars(months.map(([k, d]) => [mLab(d), projects.filter(x => mKey(x) === k).length])) }),
+    h('h4', null, t('Value by month')), h('div', { html: svgBars(months.map(([k, d]) => [mLab(d), sum(projects.filter(x => mKey(x) === k))]), { fmt: kShort }) })));
+  // 4. status and stage
+  const stg = {}; for (const x of P) { const k = t((STATUSES.find(s => s[0] === x.status) || [, x.status || 'Draft'])[1]); stg[k] = (stg[k] || 0) + 1; }
+  wrap.append(card('📌 ' + t('Project status and stage'), h('div', { class: 'an2' }, h('div', null, h('h4', null, t('Project status')), topList({ [stateLbl('done')]: cnt('done'), [stateLbl('cancelled')]: cnt('cancelled'), [stateLbl('revision')]: cnt('revision'), [stateLbl('')]: P.length - cnt('done') - cnt('cancelled') - cnt('revision') })),
+    h('div', null, h('h4', null, t('Stage')), topList(stg)))));
+  // 5. people
+  const byP = new Map(); for (const x of P) { const k = (x.by || '').toLowerCase() || (x.designer || '').toLowerCase(); const a = byP.get(k) || { n: 0, v: 0, done: 0 }; a.n++; a.v += money(x); if (x.state === 'done') a.done++; byP.set(k, a); }
+  const pRows = [...people.values()].map(p => { const a = byP.get(p.email) || byP.get((p.name || '').toLowerCase()) || { n: 0, v: 0, done: 0 }; return Object.assign({}, p, a); });
+  for (const [k, a] of byP) if (k && !pRows.some(p => p.email === k || (p.name || '').toLowerCase() === k)) pRows.push(Object.assign({ name: k, email: k, edits: 0, secs: 0, opens: 0, enters: 0, last: '' }, a));
+  pRows.sort((a, b) => b.v - a.v || b.edits - a.edits);
+  wrap.append(card('👤 ' + t('People'), h('div', { class: 'logwrap' }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, [t('Person'), glob ? t('Company') : null, t('Projects'), t('Value'), t('Done'), t('Opens'), t('Edits'), t('Time spent'), t('Logins'), t('Last seen')].filter(Boolean).map(x => h('th', null, x)))),
+    h('tbody', null, pRows.map(p => h('tr', null, h('td', null, h('b', null, p.name), p.name !== p.email ? h('small', { class: 'note', dir: 'ltr' }, ' ' + p.email) : null), glob ? h('td', null, ((cos.find(c => c.id === p.company_id)) || {}).name || '') : null,
+      h('td', null, String(p.n || 0)), h('td', null, fmtMoney(p.v || 0)), h('td', null, String(p.done || 0)), h('td', null, String(p.opens)), h('td', null, String(p.edits)), h('td', null, durTxt(p.secs)), h('td', null, String(p.enters)),
+      h('td', null, p.last ? new Date(p.last).toLocaleString(App.lang === 'ar' ? 'ar-EG' : 'en-GB') : '—'))))))));
+  // 6. most used
+  const agg = k => { const o = {}; for (const x of P) { const u = x.uses && x.uses[k]; if (!u) continue; if (typeof u === 'string') { if (u) o[u] = (o[u] || 0) + 1; } else for (const [a, n] of Object.entries(u)) o[a] = (o[a] || 0) + n; } return o; };
+  const handleName = k => { try { const x = (typeof HANDLE_SHAPES !== 'undefined' ? HANDLE_SHAPES : []).find(y => (Array.isArray(y) ? y[0] : (y.id || y.k)) === k); return x ? t(Array.isArray(x) ? x[1] : (x.name || x.label)) : k; } catch (e) { return k; } };
+  wrap.append(card('🧱 ' + t('Most used'), h('div', { class: 'an3' },
+    h('div', null, h('h4', null, t('Units')), topList(agg('units'), 12, defName)), h('div', null, h('h4', null, t('Appliances')), topList(agg('apps'), 10, defName)),
+    h('div', null, h('h4', null, t('Sinks')), topList(agg('sinks'), 8, defName)), h('div', null, h('h4', null, t('Accessories')), topList(agg('acc'), 10, accName)),
+    h('div', null, h('h4', null, t('Front colours')), topList(agg('front'), 10)), h('div', null, h('h4', null, t('Marble')), topList(agg('worktop'), 10)),
+    h('div', null, h('h4', null, t('Handles')), topList(agg('handle'), 8, handleName))),
+    P.some(x => !x.uses) ? h('p', { class: 'note' }, t('Older projects saved before this version show less detail (they get it when saved again).')) : null));
+  // 7. activity
+  const days = []; { const n = Math.min(ANV.days || 30, 30); for (let i = n - 1; i >= 0; i--) { const d = new Date(Date.now() - i * 864e5); days.push([d.toISOString().slice(0, 10), d]); } }
+  const pageT = {}; for (const r of logs) if (r.action === 'page') pageT[tabName(r.page)] = (pageT[tabName(r.page)] || 0) + (r.dur || 0);
+  const hours = Array.from({ length: 24 }, (_, i) => [String(i), 0]); for (const r of logs) if (r.action === 'edit' || r.action === 'open') hours[new Date(r.at).getHours()][1]++;
+  wrap.append(card('⏱ ' + t('Activity by day'), h('div', { html: svgBars(days.map(([k, d]) => [String(d.getDate()), logs.filter(r => r.action === 'edit' && r.at.slice(0, 10) === k).length])) }), h('small', { class: 'note' }, t('Edits')),
+    h('div', { class: 'an2' }, h('div', null, h('h4', null, t('Time on each page')), topList(pageT, 12, null, durTxt)),
+      h('div', null, h('h4', null, t('Hours of the day')), h('div', { html: svgBars(hours, { h: 120 }) })))));
+  // 8. clients
+  const cl = {}; for (const x of P) if (x.customer) cl[x.customer] = (cl[x.customer] || 0) + money(x);
+  if (Object.keys(cl).length && (glob || canSeePrice())) wrap.append(card('🤝 ' + t('Top clients'), topList(cl, 12, null, fmtMoney)));
+}
+
+// ---------- the super admin: logs and analysis of every company (from his page)
+{ const base = gateSuper; gateSuper = async function () { const r = await base.apply(this, arguments);
+  try { const box = document.querySelector('#cloudgate .cgbox'); if (box && !box.querySelector('.supadm')) {
+      const open = kind => { const cos = SUP.cos || []; const full = h('div', { class: 'admfull' }), back = () => full.remove(); document.body.append(full);
+        (kind === 'logs' ? renderLogsPage : renderAnalysisPage)(full, { cos, back }); };
+      const sec = h('section', { class: 'cgcard supadm' }, h('div', { class: 'cgrow' }, h('h3', null, '🛡 ' + t('Logs and analysis of all companies')), h('span', { class: 'grow' }),
+        h('button', { class: 'primary', onclick: () => open('analysis') }, '📊 ' + t('Analysis of every company')), h('button', { onclick: () => open('logs') }, '📜 ' + t('Activity log of every company'))));
+      const first = box.querySelector('section.cgcard'); if (first) first.after(sec); else box.append(sec); } } catch (e) { console.warn(e); }
+  return r; }; }
 
 </script>
 </body>
