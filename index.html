@@ -15126,11 +15126,27 @@ function fdKids(fd, n, r) {
   const y = r.y0 + s.p; return [{ x0: r.x0, x1: r.x1, y0: r.y0, y1: y - t / 2 }, { x0: r.x0, x1: r.x1, y0: y + t / 2, y1: r.y1 }];
 }
 // fronts: a big front on a group of cells (n.F on a split) covers every cell under it
-function fdFrontsList(fd) { const L = []; const go = (n, r, cov) => { if (n.s && n.F && !cov) { L.push({ n: { f: n.F, hinge: n.Fh, grp: n }, r, g: true }); cov = true; }
-    if (n.s) { const [ra, rb] = fdKids(fd, n, r); go(n.s.a, ra, cov); go(n.s.b, rb, cov); } else if (!cov && n.f && n.f !== 'none') L.push({ n, r }); };
-  go(fd.root, fdRect(fd), false); return L; }
+let FD_NID = 0; const fdNid = n => n.id || (n.id = 'n' + Date.now().toString(36) + (FD_NID++));
+function fdRects(fd) { const M = new Map(); const go = (n, r) => { M.set(n, r); if (n.s) { const [ra, rb] = fdKids(fd, n, r); go(n.s.a, ra); go(n.s.b, rb); } }; go(fd.root, fdRect(fd)); return M; }
+function fdBigs(fd) {
+  // older drawings: a big front kept on a group node becomes a big front of its own
+  const P = []; const go = n => { if (n.F) { P.push({ ids: [fdNid(n)], f: n.F, h: n.Fh }); delete n.F; delete n.Fh; } if (n.s) { go(n.s.a); go(n.s.b); } }; go(fd.root);
+  if (P.length) fd.bigs = (fd.bigs || []).concat(P);
+  if (!fd.bigs || !fd.bigs.length) return [];
+  const R = fdRects(fd), byId = new Map(); for (const [n, r] of R) if (n.id) byId.set(n.id, r);
+  const out = []; for (const B of fd.bigs) { const rs = B.ids.map(i => byId.get(i)).filter(Boolean); if (!rs.length) continue;
+    out.push({ B, r: { x0: Math.min(...rs.map(q => q.x0)), x1: Math.max(...rs.map(q => q.x1)), y0: Math.min(...rs.map(q => q.y0)), y1: Math.max(...rs.map(q => q.y1)) } }); }
+  return out;
+}
+const fdInside = (a, b) => a.x0 >= b.x0 - 1 && a.x1 <= b.x1 + 1 && a.y0 >= b.y0 - 1 && a.y1 <= b.y1 + 1;
+function fdFrontsList(fd) {
+  const bigs = fdBigs(fd), L = bigs.map(({ B, r }) => ({ n: { f: B.f, hinge: B.h, big: B }, r, g: true }));
+  for (const { n, r } of fdLeaves(fd)) { if (!n.f || n.f === 'none') continue; const cov = bigs.some(x => fdInside(r, x.r));
+    if (!cov) L.push({ n, r }); else if (n.f === 'drawer') L.push({ n, r, inner: true }); }
+  return L;
+}
 function fdParents(fd) { const P = new Map(); const go = n => { if (n.s) { P.set(n.s.a, n); P.set(n.s.b, n); go(n.s.a); go(n.s.b); } }; go(fd.root); return P; }
-function fdCoverOf(fd, leaf) { const P = fdParents(fd); let x = P.get(leaf), top = null; while (x) { if (x.F) top = x; x = P.get(x); } return top; }
+function fdCoverOf(fd, leaf) { const r = fdRects(fd).get(leaf); if (!r) return null; const x = fdBigs(fd).find(q => fdInside(r, q.r)); return x ? x.B : null; }
 // fill a cell with cnt equal parts: 'h' shelves, 'v' partitions, 'drawer' drawers (cnt drawers = cnt-1 boards)
 function fdFill(fd, n, r, kind, cnt) {
   const o = kind === 'v' ? 'v' : 'h', parts = kind === 'drawer' ? cnt : cnt + 1, t = fd.t, L = o === 'v' ? r.x1 - r.x0 : r.y1 - r.y0;
@@ -15174,36 +15190,39 @@ function fdFaces(out, it, fd, col) {
   fdWalk(fd, (n, r) => { if (!n.s) return; const [ra] = fdKids(fd, n, r);
     if (n.s.o === 'v') { const x = ra.x1 + t / 2; bx(x - t / 2, x + t / 2, -dh + 6, dh - 2, r.y0, r.y1, body, ob); }
     else { const y = ra.y1 + t / 2; bx(r.x0, r.x1, -dh + 6, dh - 2, y - t / 2, y + t / 2, shelf, os); } });
-  let ci = 0; for (const { n, r } of fdLeaves(fd)) { ci++; if (n.c) try { fdContentFaces(out, it, n.c, r, dh, fd, ci); } catch (e) { console.warn(e); } }
+  let ci = 0; for (const { n, r } of fdLeaves(fd)) { ci++; if (n.c) try { fdContentFaces(out, it, n.c, n.rail ? Object.assign({}, r, { rail: n.rail }) : r, dh, fd, ci); } catch (e) { console.warn(e); } }
   // fronts: each covers its cell and half of the panels around it (all of an outer panel)
   const ang = clamp(it.openAngle != null ? it.openAngle : (App.doc && App.doc.view && App.doc.view.doorAngle) || 0, 0, 110), g = 1.5;
   const hs = fd.handle || 'bar';
   // a handle of the chosen shape: u = across, z = up; vert = on a door (upright), else across (drawer / flap)
   const handle = (u, z, vert, span) => { if (M.handle === 'none' || hs === 'none') return; const HM = { metal: true, gloss: 60 };
-    if (hs === 'knob') { bx(u - 14, u + 14, dh + 18, dh + 40, z - 14, z + 14, hc, HM); return; }
     if (hs === 'edge') { const L = Math.min(span * .6, 400); if (vert) bx(u - 4, u + 4, dh + 18, dh + 30, z - L / 2, z + L / 2, hc, HM); else bx(u - L / 2, u + L / 2, dh + 18, dh + 30, z - 4, z + 4, hc, HM); return; }
-    const L = hs === 'long' ? Math.min(span * .7, vert ? 900 : 700) : vert ? 120 : 140;
-    if (vert) bx(u - 6, u + 6, dh + 18, dh + 42, z - L / 2, z + L / 2, hc, HM); else bx(u - L / 2, u + L / 2, dh + 18, dh + 40, z - 6, z + 6, hc, HM); };
-  for (const { n, r } of fdFrontsList(fd)) {
+    try { realHandle(out, it, hs === 'bar' || hs === 'long' || hs === 'knob' || hs === 'bow' || hs === 'railing' ? hs : 'bar', u, z, vert, dh + 18, hc, HM); } catch (e) { bx(u - 6, u + 6, dh + 18, dh + 42, z - 60, z + 60, hc, HM); } };
+  const GL = { clear: ['#cfe3ea', .35], frosted: ['#eef3f4', .82], smoked: ['#3b4147', .6], bronze: ['#a87a3d', .5], mirror: ['#d5dbe0', .95] }[fd.glass || M.glass || 'clear'] || ['#cfe3ea', .35];
+  const FRI = {};
+  for (const FR of fdFrontsList(fd)) { const { n, r } = FR; FRI.inner = !!FR.inner;
     const ext = (v, lim, full) => Math.abs(v - lim) < .5 ? full : t / 2;
-    const u0 = r.x0 - ext(r.x0, t, t) + g, u1 = r.x1 + ext(r.x1, W - t, t) - g, z0 = r.y0 - ext(r.y0, k + t, t) + g, z1 = r.y1 + ext(r.y1, H - t, t) - g;
+    let u0 = r.x0 - ext(r.x0, t, t) + g, u1 = r.x1 + ext(r.x1, W - t, t) - g, z0 = r.y0 - ext(r.y0, k + t, t) + g, z1 = r.y1 + ext(r.y1, H - t, t) - g;
+    const dIn = FRI.inner ? 24 : 0; if (FRI.inner) { u0 = r.x0 + 3; u1 = r.x1 - 3; z0 = r.y0 + 2; z1 = r.y1 - 2; }
     const leaf = (a, b, hingeU, handleU) => {
       const i0 = out.length;
-      if (n.f === 'glass') { const fw = 55; bx(a, b, dh, dh + 20, z0, z0 + fw, door, od); bx(a, b, dh, dh + 20, z1 - fw, z1, door, od); bx(a, a + fw, dh, dh + 20, z0 + fw, z1 - fw, door, od); bx(b - fw, b, dh, dh + 20, z0 + fw, z1 - fw, door, od); bx(a + fw, b - fw, dh + 8, dh + 12, z0 + fw, z1 - fw, '#cfe3ea', { alpha: .35, gloss: 90 }); }
+      if (n.f === 'glass') { const fw = 55; bx(a, b, dh, dh + 20, z0, z0 + fw, door, od); bx(a, b, dh, dh + 20, z1 - fw, z1, door, od); bx(a, a + fw, dh, dh + 20, z0 + fw, z1 - fw, door, od); bx(b - fw, b, dh, dh + 20, z0 + fw, z1 - fw, door, od); bx(a + fw, b - fw, dh + 8, dh + 12, z0 + fw, z1 - fw, GL[0], { alpha: GL[1], gloss: 90 }); }
       else bx(a, b, dh, dh + 18, z0, z1, door, od);
       const hz = n.f === 'flap' ? null : (r.y0 + r.y1) / 2 > 1100 ? Math.max(z0 + 60, Math.min(z1 - 60, z0 + 120)) : Math.min(z1 - 60, Math.max(z0 + 60, z1 - 120));
       if (n.f === 'flap') bx((a + b) / 2 - 60, (a + b) / 2 + 60, dh + 18, dh + 40, z0 + 30, z0 + 42, hc, { metal: true, gloss: 60 });
       else handle(handleU, hs === 'long' || hs === 'edge' ? (z0 + z1) / 2 : hz, true, z1 - z0);
-      // the hinges: plates on the back of the door, on its hinge side
-      if (hingeU != null && n.f !== 'flap') { const nh = Math.max(2, typeof hingeCount === 'function' ? hingeCount(z1 - z0) : 2), u = hingeU === a ? a + 22 : b - 57;
-        for (let i = 0; i < nh; i++) { const zc = nh === 1 ? (z0 + z1) / 2 : z0 + 100 + i * (z1 - z0 - 200) / (nh - 1); bx(u, u + 35, dh - 12, dh, zc - 25, zc + 25, '#a3a8ad', { metal: true, gloss: 50 }); } }
       if (ang > 1 && hingeU != null) swingLeaf(out, i0, it, { u: hingeU, v: dh }, { u: hingeU === a ? b : a, v: dh }, { u: 0, v: 1 }, ang);
+      // real concealed hinges (cup on the door, arm and plate on the panel), like the kitchen
+      if (hingeU != null && n.f !== 'flap') { const Lh = hingeU === a, aa = (Lh ? 1 : -1) * ang * Math.PI / 180, c = Math.cos(aa), sn = Math.sin(aa);
+        const xf = ang > 1 ? (u, v) => { const x = u - hingeU, y = v - dh; return [hingeU + x * c - y * sn, dh + x * sn + y * c]; } : null;
+        try { doorHinges(out, it, { hinge: Lh ? 'L' : 'R', u0: a, u1: b, z0, z1 }, xf, dh, z1 - z0, Lh ? r.x0 : r.x1); } catch (e) {} }
       if (ang > 1 && n.f === 'flap') { const sub = out.splice(i0), ph = ang * Math.PI / 180; rotFaces(sub, 0, it, () => true, q => ({ u: q.u, v: dh + (q.v - dh) * Math.cos(ph) + (q.z - z1) * Math.sin(ph), z: z1 - (q.v - dh) * Math.sin(ph) + (q.z - z1) * Math.cos(ph) })); out.push(...sub); }
     };
     if (n.f === 'door2') { const m = (u0 + u1) / 2; leaf(u0, m - g / 2, u0, m - 40); leaf(m + g / 2, u1, u1, m + 40); }
-    else if (n.f === 'drawer') { const i0 = out.length; bx(u0, u1, dh, dh + 18, z0, z1, door, od); handle((u0 + u1) / 2, hs === 'edge' ? z1 - 20 : (z0 + z1) / 2, false, u1 - u0);
-      // the drawer box, pulled out when the unit is opened
-      bx(r.x0 + 12, r.x1 - 12, -dh + 40, dh, r.y0 + 10, Math.min(r.y1 - 15, r.y0 + 10 + Math.max(60, (r.y1 - r.y0) * .7)), mix(body, '#000000', .08), ob);
+    else if (n.f === 'drawer') { const i0 = out.length; bx(u0, u1, dh - dIn, dh + 18 - dIn, z0, z1, door, od); if (!FRI.inner) handle((u0 + u1) / 2, hs === 'edge' ? z1 - 20 : (z0 + z1) / 2, false, u1 - u0);
+      // the drawer box (open on top: bottom, two sides, back), pulled out when the unit is opened
+      { const a0 = r.x0 + 12, a1 = r.x1 - 12, vb0 = -dh + 40, vb1 = dh - dIn, zb = r.y0 + 10, zt = Math.min(r.y1 - 15, r.y0 + 10 + Math.max(60, (r.y1 - r.y0) * .7)), dc = mix(body, '#000000', .08);
+        bx(a0, a1, vb0, vb1, zb, zb + 10, dc, ob); bx(a0, a0 + 12, vb0, vb1, zb, zt, dc, ob); bx(a1 - 12, a1, vb0, vb1, zb, zt, dc, ob); bx(a0 + 12, a1 - 12, vb0, vb0 + 12, zb, zt, dc, ob); }
       if (ang > 1) { const dv = (it.d - 80) * Math.min(1, ang / 90) * .75, sub = out.splice(i0); rotFaces(sub, 0, it, () => true, q => ({ u: q.u, v: q.v + dv, z: q.z })); out.push(...sub); } }
     else if (n.f === 'flap') leaf(u0, u1, null, null);
     else { const hl = (n.hinge || 'L') === 'L'; leaf(u0, u1, hl ? u0 : u1, hl ? u1 - 40 : u0 + 40); }
@@ -15309,8 +15328,9 @@ function stepFdBox(box) {
     const hs = fd.handle || 'bar';
     const hdl = (xc, yc, vert, len) => { if (hs === 'none') return ''; if (hs === 'knob') return `<circle cx="${xc}" cy="${yc}" r="3.5" fill="#555"/>`; const L = hs === 'long' ? len * .6 : hs === 'edge' ? len * .45 : 36;
       return vert ? `<line x1="${xc}" y1="${yc - L / 2}" x2="${xc}" y2="${yc + L / 2}" stroke="#555" stroke-width="${hs === 'edge' ? 2 : 3}" stroke-linecap="round"/>` : `<line x1="${xc - L / 2}" y1="${yc}" x2="${xc + L / 2}" y2="${yc}" stroke="#555" stroke-width="${hs === 'edge' ? 2 : 3}" stroke-linecap="round"/>`; };
-    const frontSvg = (n, r) => {
-        const x0 = X(r.x0) + 3, y0 = Y(r.y1) + 3, w = (r.x1 - r.x0) * sc - 6, hh = (r.y1 - r.y0) * sc - 6, dc = n.f === 'glass' ? 'rgba(160,200,215,.45)' : col.door + 'cc';
+    const frontSvg = (n, r, inner) => {
+        if (inner) { const x0 = X(r.x0) + 6, y0 = Y(r.y1) + 6, w = (r.x1 - r.x0) * sc - 12, hh = (r.y1 - r.y0) * sc - 12; s += `<rect x="${x0}" y="${y0}" width="${w}" height="${hh}" fill="none" stroke="#8a8f94" stroke-dasharray="5 3" rx="2"/><text x="${x0 + w / 2}" y="${y0 + hh / 2 + 4}" text-anchor="middle" font-size="10" fill="#6b7280">${t('Inside drawer')}</text>`; return; }
+        const x0 = X(r.x0) + 3, y0 = Y(r.y1) + 3, w = (r.x1 - r.x0) * sc - 6, hh = (r.y1 - r.y0) * sc - 6, dc = n.f === 'glass' ? ({ frosted: 'rgba(235,240,242,.85)', smoked: 'rgba(60,66,72,.6)', bronze: 'rgba(168,122,61,.55)', mirror: 'rgba(205,213,220,.92)' }[fd.glass] || 'rgba(160,200,215,.45)') : col.door + 'cc';
         s += `<rect x="${x0}" y="${y0}" width="${w}" height="${hh}" fill="${dc}" stroke="#555" stroke-width=".8" rx="2"/>`;
         if (n.f === 'door2') s += `<line x1="${x0 + w / 2}" y1="${y0}" x2="${x0 + w / 2}" y2="${y0 + hh}" stroke="#555"/>`;
         const hl = (n.hinge || 'L') === 'L';
@@ -15325,13 +15345,14 @@ function stepFdBox(box) {
         if (n.f === 'door' || n.f === 'glass') s += hdl(hl ? x0 + w - 8 : x0 + 8, yc, true, hh);
         if (n.f === 'door2') s += hdl(x0 + w / 2 - 8, yc, true, hh) + hdl(x0 + w / 2 + 8, yc, true, hh);
         if (n.f === 'flap') s += hdl(x0 + w / 2, y0 + hh - 8, false, w);
-        if (n.grp && FDE.sel && FDE.sel.group === n.grp) s += `<rect x="${x0 - 3}" y="${y0 - 3}" width="${w + 6}" height="${hh + 6}" fill="none" stroke="#0f766e" stroke-width="2.5" stroke-dasharray="6 3"/>`;
+        if (n.big && FDE.sel && FDE.sel.group === n.big) s += `<rect x="${x0 - 3}" y="${y0 - 3}" width="${w + 6}" height="${hh + 6}" fill="none" stroke="#0f766e" stroke-width="2.5" stroke-dasharray="6 3"/>`;
         if (n.f === 'flap') s += `<polyline points="${x0},${y0 + hh} ${x0 + w / 2},${y0} ${x0 + w},${y0 + hh}" fill="none" stroke="#999" stroke-dasharray="4 3"/>`;
     };
-    for (const { n, r } of fdFrontsList(fd)) frontSvg(n, r);
+    { const FL = fdFrontsList(fd); for (const x of FL) if (x.inner) frontSvg(x.n, x.r, true); for (const x of FL) if (!x.inner) frontSvg(x.n, x.r); }
     for (const { n, r } of fdLeaves(fd)) {
       const sel = FDE.sel && FDE.sel.leaf === n;
-      if (n.c) s += fdContentSvg(n.c, X(r.x0), Y(r.y1), (r.x1 - r.x0) * sc, (r.y1 - r.y0) * sc, sc);
+      if (n.c) s += fdContentSvg(n.c, X(r.x0), Y(r.y1), (r.x1 - r.x0) * sc, (r.y1 - r.y0) * sc, sc, n.rail);
+      if (FDE.multi && FDE.multi.length > 1 && FDE.multi.includes(n)) s += `<rect x="${X(r.x0) + 2}" y="${Y(r.y1) + 2}" width="${(r.x1 - r.x0) * sc - 4}" height="${(r.y1 - r.y0) * sc - 4}" fill="rgba(15,118,110,.18)" stroke="#0f766e" stroke-width="2"/><text x="${X((r.x0 + r.x1) / 2)}" y="${Y(r.y1) + 16}" text-anchor="middle" font-size="14" fill="#0f766e">✓</text>`;
       if (sel) s += `<rect x="${X(r.x0)}" y="${Y(r.y1)}" width="${(r.x1 - r.x0) * sc}" height="${(r.y1 - r.y0) * sc}" fill="rgba(20,184,166,.12)" stroke="#0f766e" stroke-width="2"/>`;
       // clear size of each cell
       const cw = Math.round(r.x1 - r.x0), ch = Math.round(r.y1 - r.y0);
@@ -15379,7 +15400,8 @@ function stepFdBox(box) {
   svgBox.addEventListener('click', e => {
     const p = toMM(e); if (!p) return;
     const sp = splitAt(p.x, p.y);
-    if ((FDE.tool === 'sel' || FDE.tool === 'front') && sp) { FDE.sel = { split: sp.n }; draw(); return; }
+    const many = FDE.tool === 'sel' && (e.ctrlKey || e.shiftKey || e.metaKey || FDE.multiMode);
+    if ((FDE.tool === 'sel' || FDE.tool === 'front') && sp && !many) { FDE.sel = { split: sp.n }; draw(); return; }
     if (FDE.tool === 'v' || FDE.tool === 'h') {
       if (sp && !FDE.hover) { FDE.sel = { split: sp.n }; draw(); return; }
       const hv = FDE.hover; if (!hv) return; snap();
@@ -15388,8 +15410,11 @@ function stepFdBox(box) {
       FDE.sel = { split: n }; FDE.hover = null; draw(); return;
     }
     const lf = fdLeafAt(fd, p.x, p.y); if (!lf) { FDE.sel = null; draw(); return; }
+    if (FDE.tool === 'sel' && (e.ctrlKey || e.shiftKey || e.metaKey || FDE.multiMode)) { FDE.multi = (FDE.multi || []).filter(x => fdLeaves(fd).some(l => l.n === x)); const ix = FDE.multi.indexOf(lf.n); if (ix >= 0) FDE.multi.splice(ix, 1); else FDE.multi.push(lf.n);
+      FDE.sel = FDE.multi.length > 1 ? { multi: true } : FDE.multi.length ? { leaf: FDE.multi[0], group: fdCoverOf(fd, FDE.multi[0]) } : null; draw(); return; }
+    FDE.multi = [lf.n];
     if (FDE.tool === 'front') { snap(); const cov = fdCoverOf(fd, lf.n);
-      if (cov) { const ord = ['door', 'door2', 'glass', 'flap', 'none'], nx = ord[(ord.indexOf(cov.F) + 1) % ord.length]; if (nx === 'none') delete cov.F; else cov.F = nx; }
+      if (cov) { const ord = ['door', 'door2', 'glass', 'flap', 'none'], nx = ord[(ord.indexOf(cov.f) + 1) % ord.length]; if (nx === 'none') fd.bigs = fd.bigs.filter(x => x !== cov); else cov.f = nx; }
       else { const ord = FD_FRONTS.map(x => x[0]), i = ord.indexOf(lf.n.f || 'none'); lf.n.f = ord[(i + 1) % ord.length]; } }
     if (FDE.tool === 'cont') { snap(); const c = FDE.content || 'rail'; if (lf.n.c === c) delete lf.n.c; else lf.n.c = c; }
     FDE.sel = { leaf: lf.n, group: fdCoverOf(fd, lf.n) }; draw();
@@ -15403,6 +15428,7 @@ function stepFdBox(box) {
   const drawInfo = () => {
     info.textContent = '';
     const s = FDE.sel;
+    if (s && s.multi) { fdMultiInfo(info, fd, snap, draw); return; }
     if (s && s.split) {
       const it = fdSplits(fd).find(x => x.n === s.split); if (!it) { FDE.sel = null; return; }
       const n = s.split, r = it.r, v = n.s.o === 'v', len = v ? r.x1 - r.x0 : r.y1 - r.y0;
@@ -15425,7 +15451,7 @@ function stepFdBox(box) {
   const backCk = h('input', { type: 'checkbox', checked: fd.back }); backCk.addEventListener('change', () => { snap(); fd.back = backCk.checked; draw(); });
   const openCk = h('input', { type: 'checkbox', checked: !!fd.previewOpen }); openCk.addEventListener('change', () => { fd.previewOpen = openCk.checked; redrawPic(); });
   side.append(h('div', { class: 'fdsizes' }, num('Width (mm)', 'W', 200, 6000), num('Height (mm)', 'H', 200, 3000), num('Depth (mm)', 'D', 150, 1200), num('Board thickness (mm)', 't', 8, 40), num('Plinth (mm)', 'kick', 0, 200),
-      h('label', { class: 'chk' }, backCk, h('span', null, t('Back panel'))), fdHandlePick(fd, () => { snap(); }, () => draw())),
+      h('label', { class: 'chk' }, backCk, h('span', null, t('Back panel'))), fdHandlePick(fd, () => { snap(); }, () => draw()), fdGlassPick(fd, () => { snap(); }, () => draw()), fdMultiSwitch(draw)),
     tools, info,
     h('div', { class: 'brow' }, h('button', { class: 'small primary', onclick: () => { snap(); fdSuggest(fd); FDE.sel = null; draw(); toast(t('Fronts suggested. Click a cell to change it.')); } }, '✨ ' + t('Suggest doors and drawers')),
       h('button', { class: 'small', onclick: undo }, '↶ ' + t('Undo')), h('button', { class: 'small', onclick: () => { snap(); fd.root = { f: 'none' }; FDE.sel = null; draw(); } }, t('Clear the inside'))),
@@ -15465,7 +15491,7 @@ function fdCreate() {
   d.room = makeRoom([{ x: 0, y: 0 }, { x: L, y: 0 }, { x: L, y: Dp }, { x: 0, y: Dp }], 150, Hr);
   const it = makeItem(d, 'fd_unit');
   Object.assign(it, { x: L / 2, y: fd.D / 2 + 2, rot: 0, w: fd.W, h: fd.H, d: fd.D, elev: 0 });
-  it.params.fd = { t: fd.t, kick: fd.kick, back: fd.back, handle: fd.handle, root: JSON.parse(JSON.stringify(fd.root)) };
+  it.params.fd = { t: fd.t, kick: fd.kick, back: fd.back, handle: fd.handle, glass: fd.glass, bigs: JSON.parse(JSON.stringify(fd.bigs || [])), root: JSON.parse(JSON.stringify(fd.root)) };
   it.params.fdc = { body: m.body && m.body.hex, shelf: (m.shelf || m.body) && (m.shelf || m.body).hex, door: m.door && m.door.hex, bodyImg: m.body && m.body.img, shelfImg: (m.shelf || m.body || {}).img, doorImg: m.door && m.door.img, doorGloss: m.door && m.door.g != null ? +m.door.g : undefined, handle: m.handleNone ? 'none' : undefined, glass: m.glass || 'clear' };
   if (d.settings.pricing && d.settings.pricing.rates) it.priceM2 = d.settings.pricing.rates.tall || 0;
   d.items.push(it);
@@ -15497,7 +15523,7 @@ function fdEditItem(it) {
   FLOW.fdItem = it.id; FDE.sel = null; FDE.tool = 'v'; FLOW.step = 'fdbox'; renderFlow();
   setTimeout(() => { const nav = $('#flow .fnav'); if (!nav) return; nav.textContent = '';
     nav.append(h('button', { onclick: () => { FLOW.mode = null; flowClose(); } }, t('Cancel')), h('div', { class: 'grow' }), h('button', { class: 'primary big', onclick: () => {
-      const fd = FLOW.fd, x = App.doc.items.find(i => i.id === FLOW.fdItem); if (x) edit(() => { Object.assign(x, { w: fd.W, h: fd.H, d: fd.D }); x.params.fd = Object.assign({}, x.params.fd, { t: fd.t, kick: fd.kick, back: fd.back, handle: fd.handle, root: JSON.parse(JSON.stringify(fd.root)) }); });
+      const fd = FLOW.fd, x = App.doc.items.find(i => i.id === FLOW.fdItem); if (x) edit(() => { Object.assign(x, { w: fd.W, h: fd.H, d: fd.D }); x.params.fd = Object.assign({}, x.params.fd, { t: fd.t, kick: fd.kick, back: fd.back, handle: fd.handle, glass: fd.glass, bigs: JSON.parse(JSON.stringify(fd.bigs || [])), root: JSON.parse(JSON.stringify(fd.root)) }); });
       FLOW.mode = null; FLOW.fd = null; flowClose(); } }, t('Save the drawing'))); }, 0);
 }
 { const base = renderProps; renderProps = function () {
@@ -15530,7 +15556,7 @@ addAR({ 'What are you designing?': 'هتصمم إيه؟', 'Choose the kind of wo
   'Edit the drawing': 'عدّل الرسمة', 'Save the drawing': 'احفظ الرسمة', 'OK, open the project': 'تمام، افتح المشروع' });
 
 // ---- the handle shape (bar, long, knob, edge profile, none)
-const FD_HANDLES = [['bar', 'Bar'], ['long', 'Long bar'], ['knob', 'Knob'], ['edge', 'Edge profile'], ['none', 'No handle']];
+const FD_HANDLES = [['bar', 'Bar'], ['long', 'Long bar'], ['bow', 'Bow handle (D-shape) 160 mm'], ['railing', 'Railing handle 480 mm'], ['knob', 'Knob'], ['edge', 'Edge profile'], ['none', 'No handle']];
 function fdHandlePick(fd, before, after) {
   const sel = h('select', null, FD_HANDLES.map(([k, l]) => h('option', { value: k, selected: (fd.handle || 'bar') === k || null }, t(l))));
   sel.addEventListener('change', () => { before(); fd.handle = sel.value; after(); });
@@ -15548,6 +15574,9 @@ function fdLeafExtra(info, fd, n, snap, draw) {
       const pr = rects.get(par), len = o === 'v' ? pr.x1 - pr.x0 : pr.y1 - pr.y0, d = (+i.value || cur) - cur; snap();
       par.s.p = clamp(par.s.p + (inA(par.s.a, n) ? d : -d), 40 + tk / 2, len - 40 - tk / 2); fdFix(fd); draw(); });
     return i; };
+  if (n.c && (n.c === 'rail' || (typeof HANG !== 'undefined' && HANG[n.c]))) { const cur = Math.round(r.y1 - (n.rail || 70)), ri = h('input', { type: 'number', value: cur, step: 10 });
+    ri.addEventListener('change', () => { snap(); n.rail = clamp(Math.round(r.y1 - (+ri.value || cur)), 30, Math.max(40, ch - 60)); draw(); });
+    info.append(h('label', { class: 'fld' }, h('span', null, t('Hanging rail height from the floor (mm)')), ri)); }
   info.append(h('b', null, t('Cell size')), h('div', { class: 'fdrow' }, h('label', { class: 'fld' }, h('span', null, t('Width (mm)')), sizeIn('v', cw)), h('label', { class: 'fld' }, h('span', null, t('Height (mm)')), sizeIn('h', ch))));
   // fill it
   const cnt = h('input', { type: 'number', value: 3, min: 1, max: 20, step: 1, class: 'fdcnt' });
@@ -15557,12 +15586,12 @@ function fdLeafExtra(info, fd, n, snap, draw) {
   // one big door over many cells
   const cov = fdCoverOf(fd, n);
   if (cov) {
-    info.append(h('b', null, t('This cell is behind a big front')), h('div', { class: 'seg fin fdfr' }, [['door', 'Single door'], ['door2', 'Two doors'], ['glass', 'Glass door'], ['flap', 'Flap']].map(([k, l]) => h('button', { type: 'button', class: cov.F === k ? 'on' : '', onclick: () => { snap(); cov.F = k; draw(); } }, t(l)))),
-      cov.F === 'door' || cov.F === 'glass' ? h('div', { class: 'seg fin' }, [['L', 'Hinges on the left'], ['R', 'Hinges on the right']].map(([k, l]) => h('button', { type: 'button', class: (cov.Fh || 'L') === k ? 'on' : '', onclick: () => { snap(); cov.Fh = k; draw(); } }, t(l)))) : null,
-      h('button', { class: 'small danger', onclick: () => { snap(); delete cov.F; delete cov.Fh; FDE.sel = { leaf: n }; draw(); } }, '✕ ' + t('Remove the big front')));
+    info.append(h('b', null, t('This cell is behind a big front')), h('div', { class: 'seg fin fdfr' }, [['door', 'Single door'], ['door2', 'Two doors'], ['glass', 'Glass door'], ['flap', 'Flap']].map(([k, l]) => h('button', { type: 'button', class: cov.f === k ? 'on' : '', onclick: () => { snap(); cov.f = k; draw(); } }, t(l)))),
+      cov.f === 'door' || cov.f === 'glass' ? h('div', { class: 'seg fin' }, [['L', 'Hinges on the left'], ['R', 'Hinges on the right']].map(([k, l]) => h('button', { type: 'button', class: (cov.h || 'L') === k ? 'on' : '', onclick: () => { snap(); cov.h = k; draw(); } }, t(l)))) : null,
+      h('button', { class: 'small danger', onclick: () => { snap(); fd.bigs = (fd.bigs || []).filter(x => x !== cov); FDE.sel = { leaf: n }; draw(); } }, '✕ ' + t('Remove the big front')));
   } else {
     let col = n, x = P.get(n); while (x) { const xr = rects.get(x); if (Math.abs(xr.x0 - r.x0) < 1 && Math.abs(xr.x1 - r.x1) < 1) col = x; x = P.get(x); }
-    const big = (node) => { snap(); const nr = rects.get(node), w = nr.x1 - nr.x0; if (!node.s) { node.f = w > 600 ? 'door2' : 'door'; } else { node.F = w > 600 ? 'door2' : 'door'; node.Fh = (nr.x0 + nr.x1) / 2 < fd.W / 2 ? 'L' : 'R'; } FDE.sel = { leaf: n, group: node.s ? node : null }; draw(); };
+    const big = (node) => { snap(); const nr = rects.get(node), w = nr.x1 - nr.x0; if (!node.s) { node.f = w > 600 ? 'door2' : 'door'; FDE.sel = { leaf: n }; } else { const B = { ids: [fdNid(node)], f: w > 600 ? 'door2' : 'door', h: (nr.x0 + nr.x1) / 2 < fd.W / 2 ? 'L' : 'R' }; fd.bigs = (fd.bigs || []).concat([B]); FDE.sel = { leaf: n, group: B }; } draw(); };
     info.append(h('b', null, t('One door over many cells')), h('div', { class: 'brow' },
       col !== n ? h('button', { class: 'small', onclick: () => big(col) }, '🚪 ' + t('Over the whole column')) : null,
       fd.root.s ? h('button', { class: 'small', onclick: () => big(fd.root) }, '🚪 ' + t('Over the whole unit')) : null));
@@ -15572,6 +15601,29 @@ addAR({ 'Handle shape': 'شكل المقبض', 'Bar': 'مقبض عادي', 'Long
   'Cell size': 'مقاس الخانة', 'There is no partition or shelf next to this cell to move.': 'مفيش قاطوع أو رف جنب الخانة دي يتحرك.', 'Fill the cell': 'قسّم الخانة', 'How many': 'العدد',
   'Shelves': 'رفوف', 'Drawers': 'أدراج', 'Partitions': 'قواطيع', 'The cell is too small for that many.': 'الخانة صغيرة على العدد ده.', 'This cell is behind a big front': 'الخانة دي ورا ضلفة كبيرة',
   'Remove the big front': 'شيل الضلفة الكبيرة', 'One door over many cells': 'ضلفة واحدة على كذا خانة', 'Over the whole column': 'على العمود كله', 'Over the whole unit': 'على الوحدة كلها' });
+
+// ---- the glass kind (clear, frosted, smoked, bronze, mirror)
+const FD_GLASS = [['clear', 'Clear glass'], ['frosted', 'Frosted glass'], ['smoked', 'Smoked (dark) glass'], ['bronze', 'Bronze (honey) glass'], ['mirror', 'Mirror']];
+function fdGlassPick(fd, before, after) {
+  const sel = h('select', null, FD_GLASS.map(([k, l]) => h('option', { value: k, selected: (fd.glass || 'clear') === k || null }, t(l))));
+  sel.addEventListener('change', () => { before(); fd.glass = sel.value; after(); });
+  return h('label', { class: 'fld' }, h('span', null, t('Glass kind')), sel);
+}
+// ---- choosing several cells (Ctrl / Shift + click, or this switch on a phone), then one door over them
+function fdMultiSwitch(draw) {
+  const c = h('input', { type: 'checkbox', checked: FDE.multiMode || null }); c.addEventListener('change', () => { FDE.multiMode = c.checked; if (!c.checked && FDE.multi && FDE.multi.length > 1) { FDE.multi = []; FDE.sel = null; } draw(); });
+  return h('label', { class: 'chk fdmulti' }, c, h('span', null, t('Choose several cells')));
+}
+function fdMultiInfo(info, fd, snap, draw) {
+  const L = (FDE.multi || []).filter(x => fdLeaves(fd).some(l => l.n === x));
+  const mk = f => { snap(); const B = { ids: L.map(fdNid), f, h: 'L' }; fd.bigs = (fd.bigs || []).filter(x => !x.ids.some(i => B.ids.includes(i))).concat([B]); FDE.multi = []; FDE.sel = { leaf: L[0], group: B }; draw(); };
+  info.append(h('b', null, t('{n} cells chosen', { n: L.length })), h('p', { class: 'note' }, t('One front over all of them. Drawers behind it stay, as drawers inside.')),
+    h('div', { class: 'brow' }, [['door', '🚪 ', 'Single door'], ['door2', '🚪🚪 ', 'Two doors'], ['glass', '🪟 ', 'Glass door'], ['flap', '⬒ ', 'Flap']].map(([f, ic, l]) => h('button', { class: 'small', onclick: () => mk(f) }, ic + t(l)))),
+    h('button', { class: 'small linkbtn', onclick: () => { FDE.multi = []; FDE.sel = null; draw(); } }, t('Clear the choice')));
+}
+addAR({ 'Glass kind': 'نوع الإزاز', 'Clear glass': 'شفاف', 'Frosted glass': 'مصنفر (سنفرة)', 'Smoked (dark) glass': 'فاميه (غامق)', 'Bronze (honey) glass': 'برونز (عسلي)', 'Mirror': 'مراية',
+  'Choose several cells': 'اختيار كذا خانة', '{n} cells chosen': '{n} خانات متعلّم عليها', 'One front over all of them. Drawers behind it stay, as drawers inside.': 'ضلفة واحدة عليهم كلهم. الأدراج اللي وراها بتفضل، كأدراج داخلية.',
+  'Clear the choice': 'شيل التعليم', 'Inside drawer': 'درج داخلي', 'Hanging rail height from the floor (mm)': 'ارتفاع عصاية التعليق من الأرض (مم)' });
 
 // ---- phones: the black top bar keeps the logo, the project name, 2D / 3D and the tabs; everything else goes in a ⋮ menu.
 // On a phone there is no split view (2D or 3D only), so the drawing gets the whole screen.
@@ -15682,10 +15734,10 @@ function fdContentPalette(redraw) {
   fill(); void redraw; return wrap;
 }
 // ---- 2D (front drawing) of a content inside a cell
-function fdContentSvg(c, x, y, w, hh, sc) {
+function fdContentSvg(c, x, y, w, hh, sc, railMM) {
   const col = ['#5b7db1', '#c46a5a', '#e2c88f', '#6f9a7a', '#9c7fb5', '#d9d9d9', '#3f4a5a'];
   let s = '';
-  const railY = y + Math.min(70 * sc, hh * .12) + 4;
+  const railY = railMM ? y + Math.min(railMM * sc, hh - 8) : y + Math.min(70 * sc, hh * .12) + 4;
   if (c === 'rail' || HANG[c]) s += `<line x1="${x + 4}" y1="${railY}" x2="${x + w - 4}" y2="${railY}" stroke="#8a9096" stroke-width="3" stroke-linecap="round"/>`;
   if (HANG[c]) { const L = Math.min(HANG[c] * sc, hh - (railY - y) - 6), n = Math.max(2, Math.floor((w - 10) / 9)); for (let i = 0; i < n; i++) { const xx = x + 8 + i * (w - 16) / Math.max(1, n - 1); s += `<rect x="${xx - 3}" y="${railY + 3}" width="6" height="${L * (0.85 + ((i * 37) % 10) / 70)}" fill="${col[i % col.length]}" opacity=".85"/>`; } }
   if (c === 'pants') { const n = Math.max(2, Math.floor((w - 10) / 8)); for (let i = 0; i < n; i++) { const xx = x + 6 + i * (w - 12) / Math.max(1, n - 1); s += `<rect x="${xx - 2.5}" y="${y + 10}" width="5" height="${Math.min(hh * .55, 300 * sc)}" fill="${col[(i + 2) % col.length]}" opacity=".85"/>`; } }
@@ -15708,7 +15760,7 @@ function fdContentFaces(out, it, c, r, dh, fd, seed) {
   const rnd = (i) => { const x = Math.sin((i + 1) * 12.9898 + seed * 78.233) * 43758.5453; return x - Math.floor(x); };
   const bx = (a, b, v0, v1, z0, z1, col, o) => boxL(out, it, a, b, v0, v1, z0, z1, col, o || { gloss: 15 });
   const x0 = r.x0, x1 = r.x1, y0 = r.y0, y1 = r.y1, w = x1 - x0, hh = y1 - y0, vb = -dh + 30, vf = dh - 30, vc = (vb + vf) / 2, chrome = '#c8cdd2', MET = { metal: true, gloss: 80 };
-  const rail = () => { const z = y1 - 70; bx(x0, x1, vc - 12, vc + 12, z - 12, z + 12, chrome, MET); for (const u of [x0, x1 - 20]) bx(u, u + 20, vc - 25, vc + 25, z - 25, z + 25, chrome, MET); return z; };
+  const rail = () => { const z = y1 - clamp(r.rail || 70, 30, Math.max(40, hh - 60)); bx(x0, x1, vc - 12, vc + 12, z - 12, z + 12, chrome, MET); for (const u of [x0, x1 - 20]) bx(u, u + 20, vc - 25, vc + 25, z - 25, z + 25, chrome, MET); return z; };
   if (c === 'rail') { rail(); return; }
   if (HANG[c]) {
     const z = rail(), gw = Math.min(480, dh * 2 - 90), n = Math.max(2, Math.floor((w - 80) / 75));
@@ -19127,7 +19179,7 @@ MARBLE_COLORS.unshift(HD_MARBLE);
 // =====================================================================
 
 // ---- hinges: a cup on the door and a plate on the side panel, two or three per door
-function doorHinges(out, it, f, xf, vF, hgt) {
+function doorHinges(out, it, f, xf, vF, hgt, sideU) {
   // a concealed cup hinge like the real ones: round cup flange on the door, a long arm with screws, a cross plate on the side panel
   const L = f.hinge === 'L', n = hgt > 1700 ? 4 : hgt > 1000 ? 3 : 2, nk = '#c9ced3', dk = '#8d949b', o = { metal: true, gloss: 88 };
   const W3 = (u, v, z, tx) => { if (tx) [u, v] = tx(u, v); const p = G.add(it, G.rot({ x: u - it.w / 2, y: v }, it.rot)); return { x: p.x, y: it.elev + z, z: p.y }; };
@@ -19144,7 +19196,7 @@ function doorHinges(out, it, f, xf, vF, hgt) {
   const disc = (cu, cz, r, v0, v1, color, tx, seg = 16) => { const ring = v => Array.from({ length: seg }, (_, k) => [cu + Math.cos(k / seg * 2 * Math.PI) * r, v, cz + Math.sin(k / seg * 2 * Math.PI) * r]); solid(ring(v0), ring(v1), color, tx); };
   const discU = (u0, u1, cv, cz, r, color, seg = 10) => { const ring = u => Array.from({ length: seg }, (_, k) => [u, cv + Math.cos(k / seg * 2 * Math.PI) * r, cz + Math.sin(k / seg * 2 * Math.PI) * r]); solid(ring(u0), ring(u1), color); };
   const box = (u0, u1, v0, v1, z0, z1, color, tx) => solid([[u0, v0, z0], [u1, v0, z0], [u1, v1, z0], [u0, v1, z0]], [[u0, v0, z1], [u1, v0, z1], [u1, v1, z1], [u0, v1, z1]], color, tx);
-  const sgn = L ? 1 : -1, edge = L ? f.u0 : f.u1, cu = edge + sgn * 22.5, side = L ? 18 : it.w - 18;
+  const sgn = L ? 1 : -1, edge = L ? f.u0 : f.u1, cu = edge + sgn * 22.5, side = sideU != null ? sideU : L ? 18 : it.w - 18;
   for (let k = 0; k < n; k++) {
     const zc = n === 2 ? (k ? f.z1 - 100 : f.z0 + 100) : f.z0 + 100 + (hgt - 200) * k / (n - 1);
     // on the door (moves with it): cup flange, the cup's dark centre, two screws beside it
@@ -22850,7 +22902,7 @@ function permExtra(P, m) {
   drawPj();
   return h('div', { class: 'pmextra' }, pj,
     h('div', { class: 'pmrow pmx' }, h('b', null, '💰 ' + t('Prices')), h('div', { class: 'pmsub' }, h('label', null, tick(sub('money', 'prices'), setSub('money', 'prices')), h('span', null, t('He sees the prices (everywhere: quote, manufacturing, projects, accessory prices…)'))))),
-    h('div', { class: 'pmrow pmx' }, h('b', null, '👤 ' + t('Client details')), h('div', { class: 'pmsub' }, [['name', 'The client name'], ['contact', 'The client phone, e-mail and address'], ['delivery', 'The delivery details']].map(([k, l]) => h('label', null, tick(sub('customer', k), setSub('customer', k)), h('span', null, t(l)))))),
+    h('div', { class: 'pmrow pmx' }, h('b', null, '👤 ' + t('Client details')), h('div', { class: 'pmsub' }, [['name', 'The client name'], ['contact', 'The client phone, e-mail and address'], ['delivery', 'The delivery details'], ['edit', 'He can change the client details']].map(([k, l]) => h('label', null, tick(sub('customer', k), setSub('customer', k)), h('span', null, t(l)))))),
     h('small', { class: 'note' }, t('Unticked = hidden from him everywhere.')));
 }
 // the list of projects
@@ -23041,6 +23093,16 @@ async function permRefetch() {
   try { permLoad(); if (syncOn() && permNeedsPurge()) { try { localStorage.removeItem(syncQKey()); } catch (e) {} permPurge(); } } catch (e) { console.warn(e); }
   return base.apply(this, arguments);
 }; }
+
+// ---------- changing the client details can be closed to him
+addAR({ 'He can change the client details': 'يقدر يعدّل بيانات العميل' });
+const canEditCust = () => !PERM.p || canDo('customer', 'edit');
+{ const base = permMask; permMask = function (root) { base.apply(this, arguments);
+  try { if (canEditCust()) return; const v = document.getElementById('view-projects'); const labs = new Set(['Customer name', 'Phone', 'Email', 'Address'].map(x => t(x)));
+    for (const lab of (v ? v.querySelectorAll('label') : [])) { const sp = lab.querySelector('span,small'); if (!sp || !labs.has((sp.textContent || '').trim())) continue; const el = lab.querySelector('input,textarea'); if (el) el.disabled = true; }
+    for (const el of document.querySelectorAll('.custdlg input')) el.disabled = true;
+  } catch (e) {} }; }
+const permMaskNeeded0 = permMaskNeeded;
 
 // =====================================================================
 // The super admin's page: the companies first (each one opens its profile: details, users and their permissions, projects),
@@ -23253,7 +23315,7 @@ function kfResolve(doc) {
 }
 { const base = createFromWizard; createFromWizard = function (w) {
   const r = base.apply(this, arguments);
-  try { if (App.doc && w && w.useForm) { const n = kfResolve(App.doc); if (n) { try { changed(); } catch (e) {} } } } catch (e) { console.warn(e); }
+  try { if (App.doc && w && (w.useForm || (w.auto && w.auto.on))) { const n = kfResolve(App.doc); if (n) { try { changed(); } catch (e) {} } } } catch (e) { console.warn(e); }
   return r;
 }; }
 
@@ -23294,6 +23356,118 @@ for (const id of Object.keys(DEFS)) { const D = DEFS[id]; if (D && D.shape === '
   return r;
 }; }
 
+// ---------- the fridge needs 120 cm free in front of it; the dish rack is never over the fridge
+addAR({ 'Choose the sink': 'اختار شكل الحوض', 'Choose the sink first: it is required.': 'لازم تختار شكل الحوض الأول.',
+  'The fridge needs 120 cm free in front of it; no place on its wall gives that, check it.': 'التلاجة محتاجة 120 سم فاضيين قدامها، ومفيش مكان على الحيطة بتاعتها يدّي كده، راجعها.' });
+const kfIsFridge = o => DEFS[o.def] && /fridge|freezer/.test(o.def) && !/_uc$|_tt$/.test(o.def) && (o.h || 0) >= 1200;
+function kfFrontZoneFree(doc, fr) {
+  const e = G.rot({ x: 0, y: 1 }, fr.rot), ax = G.rot({ x: 1, y: 0 }, fr.rot), fc = G.add(fr, G.mul(e, fr.d / 2));
+  const others = doc.items.filter(o => o !== fr && !o.hidden && DEFS[o.def] && !DEFS[o.def].rug && !DEFS[o.def].onTop && DEFS[o.def].cat !== 'light' && (o.elev || 0) < 1400 && !/^person_|^rug_|^obj_/.test(o.def));
+  const polys = others.map(o => footprint(o));
+  for (let i = 0; i <= 6; i++) for (let j = 1; j <= 6; j++) {
+    const p = G.add(G.add(fc, G.mul(ax, (i / 6 - .5) * (fr.w - 80))), G.mul(e, j / 6 * 1200 - 5));
+    if (polys.some(pl => G.pointInPoly(p, pl))) return false;
+    // the room's walls: the 120 cm must be inside the room
+    try { const RP = doc.room && doc.room.points; if (RP && RP.length > 2 && !G.pointInPoly(p, RP)) return false; } catch (er) {}
+  }
+  return true;
+}
+function kfClashLow(doc, it) { return doc.items.some(o => o !== it && !o.hidden && DEFS[o.def] && DEFS[o.def].cat !== 'wall' && !DEFS[o.def].onTop && !DEFS[o.def].rug && DEFS[o.def].cat !== 'light' && !(it.elev >= o.elev + o.h - 1 || o.elev >= it.elev + it.h - 1) && ovl(it, o)); }
+function kfFridgeRule(doc) {
+  let moved = 0;
+  for (const fr of doc.items.filter(kfIsFridge)) {
+    if (kfFrontZoneFree(doc, fr)) continue;
+    const wl = wallsOf(doc).find(w => quOnWall(fr, w) != null); if (!wl) continue;
+    const low = quItems(doc, wl).filter(x => quLayer(x.it) === 'low' && !cornerOf(x.it)).map(x => x.it);
+    // the run of units touching each other that holds the fridge
+    const iF = low.indexOf(fr); if (iF < 0) continue;
+    const u = o => quOnWall(o, wl), s = o => u(o) - o.w / 2, eN = o => u(o) + o.w / 2;
+    let a = iF, b = iF; while (a > 0 && Math.abs(s(low[a]) - eN(low[a - 1])) <= 60) a--; while (b < low.length - 1 && Math.abs(s(low[b + 1]) - eN(low[b])) <= 60) b++;
+    const run = low.slice(a, b + 1), start = s(run[0]), keep = run.map(o => ({ o, x: o.x, y: o.y }));
+    const order0 = run.filter(o => o !== fr); let ok = false;
+    // try the fridge at each place of its run, the others closing up around it; the farthest from a corner first
+    const tries = [...Array(order0.length + 1).keys()].sort((p, q) => Math.abs(q - order0.length / 2) - Math.abs(p - order0.length / 2));
+    for (const pos of tries) {
+      const ord = order0.slice(); ord.splice(pos, 0, fr); let cur = start;
+      for (const o of ord) { quSet(o, wl, cur + o.w / 2); cur += o.w; }
+      if (kfFrontZoneFree(doc, fr) && !ord.some(o => kfClashLow(doc, o))) { ok = true; moved++; break; }
+    }
+    if (!ok) { for (const k of keep) Object.assign(k.o, { x: k.x, y: k.y }); try { toast(t('The fridge needs 120 cm free in front of it; no place on its wall gives that, check it.')); } catch (e) {} }
+  }
+  return moved;
+}
+function kfRackNotOverFridge(doc) {
+  const frs = doc.items.filter(kfIsFridge); if (!frs.length) return 0;
+  const racks = doc.items.filter(o => isCab(o) && DEFS[o.def].cat === 'wall' && o.params && o.params.rack && frs.some(f => ovl(Object.assign({}, o, { elev: 0, h: 1 }), Object.assign({}, f, { elev: 0, h: 1 }))));
+  if (!racks.length) return 0;
+  const sink = doc.items.find(o => /^acc_sink/.test(o.def)) || doc.items.find(o => /sink/.test(o.def));
+  let n = 0;
+  for (const rk of racks) {
+    const w = rk.params.rack;
+    const cands = doc.items.filter(o => o !== rk && isCab(o) && DEFS[o.def].cat === 'wall' && !cornerOf(o) && !(o.params && o.params.rack) && !frs.some(f => ovl(Object.assign({}, o, { elev: 0, h: 1 }), Object.assign({}, f, { elev: 0, h: 1 }))))
+      .sort((p, q) => (sink ? G.dist(p, sink) - G.dist(q, sink) : 0));
+    for (const c of cands) { if (setRack(c, Math.min(w, [900, 800, 700, 600].find(x => x <= c.w + 5) || 0)) ) { setRack(rk, 0); if (rk.params.kfsp === 'rack') { c.params.kfsp = 'rack'; c.params.kfspDef = rk.params.kfspDef || 'rack'; delete rk.params.kfsp; delete rk.params.kfspDef; } n++; break; } }
+  }
+  return n;
+}
+{ const base = kfResolve; kfResolve = function (doc) { let n = base.apply(this, arguments); try { n += kfFridgeRule(doc); n += base.call(this, doc); n += kfRackNotOverFridge(doc); } catch (e) { console.warn(e); } return n; }; }
+
+// ---------- the form's special units come with the Bronze product inside (and its bottles / jars)
+const KF_BZ = { pullout: 'bz08', pantry: 'bz06' };
+function bzSetQuiet(host, pid) {
+  const p = bzById(pid); if (!p || !bzOk(host, p)) return false;
+  const r = bzRowFor(p, host), k = BZ_IN[p.k], P = host.params = host.params || {};
+  P.bz = r[0]; P.bzp = p.id; if (k.startsWith('acc:')) P.acc = k.slice(4); else P.bzk = k;
+  if (bzPrice(r[0]) != null) { try { accHwEnsure(App.doc, r[0]); } catch (e) {} P.accItems = [...(P.accItems || []).filter(c => c !== r[0]), r[0]]; }
+  return true;
+}
+function kfBronzeSpecials(doc) {
+  for (const it of doc.items) { const P = it.params || {}, k = P.kfsp; if (!KF_BZ[k] || P.bz) continue;
+    const before = { acc: P.acc, pull: it.fit && it.fit.pull && it.fit.pull.slice() };
+    if (k === 'pullout' && P.acc === 'pullout') delete P.acc; if (k === 'pantry' && it.fit && it.fit.pull) it.fit.pull = it.fit.pull.filter(x => x !== 'plar');
+    if (bzSetQuiet(it, KF_BZ[k])) P.kfspHow = 'bronze'; else { if (before.acc) P.acc = before.acc; if (before.pull) it.fit.pull = before.pull; } }
+}
+{ const base = createFromWizard; createFromWizard = function (w) { const r = base.apply(this, arguments); try { if (App.doc) kfBronzeSpecials(App.doc); } catch (e) { console.warn(e); } return r; }; }
+{ const base = kfFitInto; kfFitInto = function (it, k) {
+  if (KF_BZ[k]) { try { if (bzSetQuiet(it, KF_BZ[k])) { it.params.kfsp = k; it.params.kfspHow = 'bronze'; return true; } } catch (e) { console.warn(e); } }
+  return base.apply(this, arguments);
+}; }
+
+// ---------- what is inside comes out only when the door is open 90° or more; and it stays in the door part of the unit (not over its drawers)
+{ const base = bzInFaces; bzInFaces = function (out, it, S, k) {
+  const P = it.params || {}, ang = (it.openAngle ?? (App.doc.view && App.doc.view.doorAngle)) || 0, keepOut = P.bzOut;
+  if (keepOut && ang < 88) P.bzOut = 0;
+  const i0 = out.length;
+  try { base.apply(this, arguments); } finally { if (keepOut != null) P.bzOut = keepOut; }
+  try { if (out.length > i0) { const L = cabLayout(it, S), doors = (L.fronts || []).filter(f => f.kind === 'door');
+      if (doors.length && (L.fronts || []).some(f => f.kind === 'drawer')) {
+        const dz0 = Math.min(...doors.map(f => f.z0)) + (L.t || 18) + 6, dz1 = Math.max(...doors.map(f => f.z1)) - (L.t || 18) - 6, sub = out.splice(i0); let mn = 1e9, mx = -1e9;
+        rotFaces(sub, 0, it, () => true, q => { mn = Math.min(mn, q.z); mx = Math.max(mx, q.z); return q; });
+        if ((mn < dz0 - 1 || mx > dz1 + 1) && dz1 - dz0 > 120 && mx > mn) { const s = (dz1 - dz0) / (mx - mn); rotFaces(sub, 0, it, () => true, q => ({ u: q.u, v: q.v, z: dz0 + (q.z - mn) * s })); }
+        out.push(...sub); } } } catch (e) { console.warn(e); }
+}; }
+
+// ---------- the sink is chosen, always (the old plain sink is never put by itself)
+const kfSinkChoices = () => { const g = (CATALOG_GROUPS.find(x => x[0] === 'Sinks') || [0, []])[1]; const L = [...g, ...Object.keys(DEFS).filter(id => /^acc_sink/.test(id))].filter((id, i, a) => a.indexOf(id) === i && DEFS[id] && !DEFS[id].hidden && id !== 'acc_sink' && !(typeof OLD_SINKS !== 'undefined' && OLD_SINKS.includes(id)));
+  try { for (const x of platOf('model')) { const id = 'pmdl_' + (x.data && x.data.model && x.data.model.id); if (DEFS[id] && /sink|حوض/i.test((x.name || '') + ' ' + (x.grp || ''))) L.push(id); } } catch (e) {}
+  return L; };
+// the form's sink list: the new sinks
+try { if (KF_APPDEF.sink) { const L = kfSinkChoices(); if (L.length) KF_APPDEF.sink.splice(0, KF_APPDEF.sink.length, ...L); } } catch (e) {}
+const kfSinkOf = w => (w && w.form && w.form.appDef && w.form.appDef.sink) || (w && w.sinkDef) || null;
+const kfNeedsSink = w => !!w && ((w.useForm && w.form && w.form.app && w.form.app.sink && w.form.app.sink.inc) || (w.auto && w.auto.on && w.auto.sink !== false));
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('#flow .fnav .primary'); if (!b || FLOW.step !== 'style' || FLOW.mode === 'free') return;
+  const w = FLOW.w; if (!kfNeedsSink(w) || kfSinkOf(w)) return;
+  e.preventDefault(); e.stopImmediatePropagation(); toast(t('Choose the sink first: it is required.'));
+  libPicker('🚰 ' + t('Choose the sink'), kfSinkChoices(), null, id => { if (w.form) { w.form.appDef = w.form.appDef || {}; w.form.appDef.sink = id; } w.sinkDef = id; setTimeout(() => b.click(), 50); });
+}, true);
+{ const base = createFromWizard; createFromWizard = function (w) {
+  const r = base.apply(this, arguments);
+  try { const sd = kfSinkOf(w); if (sd && App.doc && App.doc.items.some(o => o.def === sd)) App.doc.items = App.doc.items.filter(o => o.def !== 'acc_sink');
+    if (sd && App.doc && App.doc.items.some(o => o.def === 'acc_sink')) { for (const o of App.doc.items) if (o.def === 'acc_sink') { const D = DEFS[sd]; o.def = sd; o.w = clamp(o.w, D.w[0], D.w[1]); o.d = clamp(o.d, D.d[0], D.d[1]); o.h = D.h[2]; } } } catch (e) { console.warn(e); }
+  return r;
+}; }
+
 // =====================================================================
 // Free Draw, more: a new unit added to the same project with the same pages (kind → drawing → materials); the drawing
 // opens from the 3D window of the unit; the kitchen things are not offered in a free project.
@@ -23323,7 +23497,7 @@ function fdAddUnit() {
   it.params.fdc = { body: m.body && m.body.hex, shelf: (m.shelf || m.body) && (m.shelf || m.body).hex, door: m.door && m.door.hex, bodyImg: m.body && m.body.img, shelfImg: (m.shelf || m.body || {}).img, doorImg: m.door && m.door.img, doorGloss: m.door && m.door.g != null ? +m.door.g : undefined, handle: m.handleNone ? 'none' : undefined, glass: m.glass || 'clear' };
   if (d.settings.pricing && d.settings.pricing.rates) it.priceM2 = d.settings.pricing.rates.tall || 0;
   edit(() => { d.items.push(it); let ok = false; try { ok = quFirstFree(d, it); } catch (e) {}
-    if (!ok) { const b = (d.room && d.room.pts || []).reduce((a, p) => ({ x0: Math.min(a.x0, p.x), x1: Math.max(a.x1, p.x), y0: Math.min(a.y0, p.y), y1: Math.max(a.y1, p.y) }), { x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9 }); it.x = Math.round((b.x0 + b.x1) / 2); it.y = Math.round((b.y0 + b.y1) / 2); } });
+    if (!ok) { const b = (d.room && d.room.points || []).reduce((a, p) => ({ x0: Math.min(a.x0, p.x), x1: Math.max(a.x1, p.x), y0: Math.min(a.y0, p.y), y1: Math.max(a.y1, p.y) }), { x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9 }); it.x = Math.round((b.x0 + b.x1) / 2); it.y = Math.round((b.y0 + b.y1) / 2); } });
   FLOW.mode = null; FLOW.fd = null; FLOW.w = null; App.tab = 'design'; App.sel = { kind: 'item', id: it.id };
   flowClose(); renderAll(); toast(t('The new unit was added. Drag it to its place.'));
 }; }
@@ -23336,6 +23510,22 @@ function fdAddUnit() {
   return kids; }; }
 // ---------- a free project does not offer pots and kitchen things
 { const base = libFlat; libFlat = function () { const r = base.apply(this, arguments); return typeof isFreeDoc === 'function' && isFreeDoc() ? r.filter(x => x[0] !== 'kit') : r; }; }
+
+// ---------- the client of the project (a free drawing may start without one): add or change it from inside
+addAR({ 'Client details': 'بيانات العميل', 'Customer name': 'اسم العميل' });
+function custDialog() {
+  if (!App.doc) return; const c = Object.assign({ name: '', phone: '', email: '', address: '' }, App.doc.meta.customer || {});
+  const ro = typeof canEditCust === 'function' && !canEditCust();
+  const f = { name: h('input', { value: c.name }), phone: h('input', { value: c.phone, dir: 'ltr', type: 'tel' }), email: h('input', { value: c.email, dir: 'ltr', type: 'email' }), address: h('input', { value: c.address }) };
+  const ov = h('div', { class: 'modal', onclick: e => { if (e.target === ov) ov.remove(); } }, h('div', { class: 'mbox custdlg' }, h('h3', null, '👤 ' + t('Client details')),
+    ...[['name', 'Customer name'], ['phone', 'Phone'], ['email', 'Email'], ['address', 'Address']].map(([k, l]) => h('label', { class: 'field' }, h('span', null, t(l)), f[k])),
+    h('div', { class: 'mbtns' }, ro ? null : h('button', { class: 'primary', onclick: () => { edit(() => { App.doc.meta.customer = Object.assign({}, App.doc.meta.customer || {}, { name: f.name.value.trim(), phone: f.phone.value.trim(), email: f.email.value.trim(), address: f.address.value.trim() }); });
+      try { saveProject(); } catch (e) {} ov.remove(); renderAll(); toast(t('Saved')); } }, t('Save')), h('button', { onclick: () => ov.remove() }, t('Cancel')))));
+  document.body.append(ov); if (ro) ov.querySelectorAll('input').forEach(i => i.disabled = true);
+  try { permMask(ov); } catch (e) {}
+}
+{ const base = fdSection; fdSection = function (it) { const s = base.apply(this, arguments);
+  try { if (s && !(typeof canEditCust === 'function' && !canEditCust())) s.querySelector('.brow')?.append(h('button', { class: 'small', onclick: custDialog }, '👤 ' + t('Client details'))); } catch (e) {} return s; }; }
 
 </script>
 </body>
