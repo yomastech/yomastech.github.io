@@ -1413,6 +1413,8 @@ body.pm-nonew #view-projects .vhead button.primary{display:none!important}
 .pasrow{display:flex!important;align-items:center;gap:8px;padding:6px 0}.pasrow small{display:block;color:var(--mute)}.pasrow .uav{width:28px;height:28px;border-radius:50%;background:#0f766e;color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px}
 .pasbtn{margin-inline-end:4px}.pasrow .grow{display:flex;flex-direction:column;align-items:flex-start}.pasbox{width:min(460px,94vw)}
 .libcard .kfdoors{display:block;font-size:11px;color:#0f766e;font-weight:600;margin-top:2px}.kfnote1{margin:4px 12px}
+.pmprow{display:flex;align-items:center;gap:6px;padding:2px 0}.pmprow label{display:flex;align-items:center;gap:6px}.pmown{background:#fef3c7;color:#92400e;border-radius:10px;padding:1px 8px;font-size:11px}.pasgear{margin-inline-start:4px}
+.u2roomx .u2pin.on{background:#0f766e;color:#fff;border-color:#0f766e}
 </style>
 </head>
 <body>
@@ -1711,7 +1713,7 @@ const AR = {
   "Depth from wall": "البروز من الحيطة",
   "Distance from left end": "المسافة من الطرف الأيسر",
   "D = door, W = window, C = column": "D = باب، W = شباك، C = عمود",
-  "Doors, windows and columns": "أبواب وشبابيك وأعمدة",
+  "Doors, windows and columns": "أبواب وشبابيك وأعمدة وكمرات",
   "Different colour for wall (upper) cabinets": "لون مختلف للوحدات العلوية",
   "Left empty, the wall cabinets use the kitchen colours above.": "لو سيبتها فاضية الوحدات العلوية بتاخد ألوان المطبخ اللي فوق.",
   "Fridge-freezer (freezer at bottom)": "ثلاجة (الفريزر تحت)",
@@ -2448,7 +2450,7 @@ function cornerOf(it) {
   const parts = (L ? [[[0, 0], [W, 0], [W, A], [0, A]], [[0, A], [A, A], [A, Dd], [0, Dd]]] : [[[0, 0], [W, 0], [W, A], [A, Dd], [0, Dd]]]).map(M);
   const loc = (u, s) => G.add(it, G.rot({ x: u - W / 2, y: s - Dd / 2 }, it.rot));
   const wf = (App.doc.settings.worktopCfg && App.doc.settings.worktopCfg.front) ?? 20;
-  const area = L ? W * (A + wf) + (A + wf) * (Dd - A - wf) : W * A + (W + A) / 2 * (Dd - A);
+  const area = W * (A + wf) + (A + wf) * (Dd - A - wf);   // the worktop over any corner unit: a square inside corner
   return { A, m, flip, poly, faces, parts, loc, run: W + Dd - A, area, W, Dd };
 }
 const footShape = it => { const c = cornerOf(it); return c.poly.map(q => c.loc(q[0], q[1])); };
@@ -3907,7 +3909,7 @@ function autoFill(doc, o = {}) {
   const wtThk = (S.worktops.find(w => w.id === S.defaults.worktop) || S.worktops[0] || {}).thk || 40;
   // areas that must stay empty: in front of the fridge and beside it, the gas pipe's path
   const inKeep = it => keep.some(k => !(it.elev >= k.z1 - 1 || k.z0 >= it.elev + it.h - 1) && G.overlap(G.rect(it, it.w - 4, it.d - 4, it.rot), k.poly) && k.owner !== it);
-  const hits = (it, pad = 0) => doc.items.concat(placed).some(x => x !== it && !(it.elev >= x.elev + x.h - 1 || x.elev >= it.elev + it.h - 1) && G.overlap(G.rect(it, it.w - 4 + pad * 2, it.d - 4, it.rot), footprint(x))) || inKeep(it);
+  const hits = (it, pad = 0) => doc.items.concat(placed).some(x => x !== it && x.def !== 'beam' && !(it.elev >= x.elev + x.h - 1 || x.elev >= it.elev + it.h - 1) && G.overlap(G.rect(it, it.w - 4 + pad * 2, it.d - 4, it.rot), footprint(x))) || inKeep(it);
   const put = (def, w, tt, extra = {}, pad = 0) => {
     const it = makeItem(doc, def); if (w) it.w = w;
     Object.assign(it, extra);
@@ -3939,7 +3941,7 @@ function autoFill(doc, o = {}) {
       const a = Math.min(...ts.map(q => q.t)), b = Math.max(...ts.map(q => q.t)); if (b < 0 || a > w.L) continue;
       blkB.push([a, b]); blkW.push([a, b]);
     }
-    for (const it of doc.items.filter(i => i.def === 'column' || DEFS[i.def]?.cat === 'structure')) {
+    for (const it of doc.items.filter(i => i.def !== 'beam' && (i.def === 'column' || DEFS[i.def]?.cat === 'structure'))) {   // a beam at the ceiling does not stop the units under it (the checks warn instead)
       const ts = footprint(it).map(p => ({ t: G.dot(G.sub(p, w.a), w.e), s: G.dot(G.sub(p, w.a), w.n) }));
       if (Math.min(...ts.map(q => q.s)) > baseD + 50) continue;
       const a = Math.min(...ts.map(q => q.t)), b = Math.max(...ts.map(q => q.t)); if (b < 0 || a > w.L) continue;
@@ -4128,7 +4130,7 @@ function autoFill(doc, o = {}) {
     }
   };
   for (const sp of order) fillWall(sp, sp.base, BW, x => x.elev < 900 && DEFS[x.def]?.cat !== 'light' && !(DEFS[x.def]?.wallMount), [0, 900]);
-  if (o.wall) for (const sp of order) fillWall(sp, sp.wall.filter(([a, b]) => sp.base.some(([c, d]) => !(b <= c || a >= d))), WW, x => x.elev + x.h > 1400 && DEFS[x.def]?.cat !== 'light' && !(DEFS[x.def]?.wallMount) || /hood|fridge|tall/.test(x.def), [1400, 2400]);
+  if (o.wall) for (const sp of order) fillWall(sp, sp.wall.filter(([a, b]) => sp.base.some(([c, d]) => !(b <= c || a >= d))), WW, x => x.def !== 'beam' && (x.elev + x.h > 1400 && DEFS[x.def]?.cat !== 'light' && !(DEFS[x.def]?.wallMount) || /hood|fridge|tall/.test(x.def)), [1400, 2400]);
   // nothing may stand in front of a window or a door, or under an American opening (the corner units, the hood and the unit over the fridge are placed without the spans)
   for (let i = placed.length - 1; i >= 0; i--) {
     const x = placed[i]; if (/^acc_|gas_meter/.test(x.def)) continue;
@@ -5109,7 +5111,7 @@ function draw2D() {
     }
   }
   // items: lower first, wall-hung last
-  const items = [...doc.items].sort((a, b) => (a.elev > 1000) - (b.elev > 1000) || (a.elev > 800) - (b.elev > 800) || a.seq - b.seq);
+  const items = [...doc.items].sort((a, b) => (DEFS[a.def]?.cat === 'structure') - (DEFS[b.def]?.cat === 'structure') || (a.elev > 1000) - (b.elev > 1000) || (a.elev > 800) - (b.elev > 800) || a.seq - b.seq);
   for (const it of items) drawItem2D(ctx, it);
   // user dimensions
   for (const dm of doc.dims) {
@@ -5588,7 +5590,8 @@ function cornerFaces(out, it, S, X) {
   if (it.worktop && D.cat === 'base') {
     const wt = S.worktops.find(w => w.id === S.defaults.worktop) || S.worktops[0], wc = tint(L0.worktop.c), wo = G_('worktop');
     const F3 = itemFrame(it), sg = Math.sign(m(1) - m(0)) || 1;
-    if (L_) { rb(0, A + wFront, 0, A + wFront, H, H + wt.thk, wc, wo); let i0 = out.length; rb(A + wFront, W, 0, A + wFront, H, H + wt.thk, wc, wo); wtEdge(out, i0, F3.N3);
+    // the worktop of a corner unit is a square (90°) inside corner, also over a 45° unit (only its door is cut)
+    if (L_ || D.shape === 'C') { rb(0, A + wFront, 0, A + wFront, H, H + wt.thk, wc, wo); let i0 = out.length; rb(A + wFront, W, 0, A + wFront, H, H + wt.thk, wc, wo); wtEdge(out, i0, F3.N3);
       i0 = out.length; rb(0, A + wFront, A + wFront, Dd, H, H + wt.thk, wc, wo); wtEdge(out, i0, v3.mul(F3.U3, sg)); }
     else { rb(0, W, 0, A, H, H + wt.thk, wc, wo); const i0 = out.length; qb([[0, A], [W, A], [A, Dd], [0, Dd]], H, H + wt.thk, wc, wo);
       const pa = cs.loc(m(W), A), pb = cs.loc(m(A), Dd), pc = cs.loc(m(0), 0); let nd = { x: -(pb.y - pa.y), y: 0, z: pb.x - pa.x }; if (nd.x * (pa.x - pc.x) + nd.z * (pa.y - pc.y) < 0) nd = v3.mul(nd, -1); wtEdge(out, i0, v3.norm(nd)); }
@@ -12551,22 +12554,24 @@ function registerWizardClient(w, doc) {
   if (doc && doc.meta) { doc.meta.customer = doc.meta.customer || {}; doc.meta.customer.clientId = c.id; }
 }
 // Doors, windows and columns entered in the walls step. ext rows: {k:'door'|'window'|'column', wall, off, width, height, sill, depth, pos}
-const EXT_DEF = { door: { width: 900, height: 2100, sill: 0 }, window: { width: 1200, height: 1200, sill: 1050 }, column: { width: 300, depth: 300 } };
-const extName = k => t(k === 'door' ? 'Door' : k === 'window' ? 'Window' : 'Column / pillar');
-function extSpan(x, L) { const off = x.k === 'column' ? (x.pos === 'left' ? 0 : x.pos === 'right' ? L - x.width : x.off) : x.off; return [off, off + x.width]; }
-function extNums(ext) { const c = { door: 0, window: 0, column: 0 }; return ext.map(x => x.k === 'door' ? 'D' + (++c.door) : x.k === 'window' ? 'W' + (++c.window) : 'C' + (++c.column)); }
+const EXT_DEF = { door: { width: 900, height: 2100, sill: 0 }, window: { width: 1200, height: 1200, sill: 1050 }, column: { width: 300, depth: 300 }, beam: { width: 2000, depth: 250, drop: 300 } };
+const extName = k => t(k === 'door' ? 'Door' : k === 'window' ? 'Window' : k === 'beam' ? 'Beam' : 'Column / pillar');
+function extSpan(x, L) { if (x.k === 'beam' && x.pos === 'whole') return [0, L]; const off = (x.k === 'column' || x.k === 'beam') ? (x.pos === 'left' ? 0 : x.pos === 'right' ? L - x.width : x.off) : x.off; return [off, off + x.width]; }
+function extNums(ext) { const c = { door: 0, window: 0, column: 0, beam: 0 }; return ext.map(x => x.k === 'door' ? 'D' + (++c.door) : x.k === 'window' ? 'W' + (++c.window) : x.k === 'beam' ? 'B' + (++c.beam) : 'C' + (++c.column)); }
 function extError(w, lens) {
   const nm = extNums(w.ext);
   for (let a = 0; a < w.ext.length; a++) {
     const x = w.ext[a], L = lens[x.wall], H = w.hgt[x.wall], id = nm[a];
     if (!(L > 0)) continue;
-    if (!(x.width > 0)) return t('{id}: width must be more than zero', { id });
+    if (!(x.width > 0) && !(x.k === 'beam' && x.pos === 'whole')) return t('{id}: width must be more than zero', { id });
+    if (x.k === 'beam') { if (!(x.depth > 0)) return t('{id}: depth must be more than zero', { id }); if (!(x.drop > 0)) return t('{id}: height must be more than zero', { id }); if (x.drop >= H - 0.5) return t('{id} is taller than wall {n}', { id, n: x.wall + 1 }); }
     const [s0, s1] = extSpan(x, L);
     if (!(s0 >= -0.5) || s1 > L + 0.5) return t('{id} does not fit on wall {n}', { id, n: x.wall + 1 });
-    if (x.k === 'column') { if (!(x.depth > 0)) return t('{id}: depth must be more than zero', { id }); if (!(x.height > 0)) return t('{id}: height must be more than zero', { id }); if (x.height > 6000) return t('{id}: height must be up to {v}', { id, v: fmtLen(6000) + ' ' + uLab() }); }
+    if (x.k === 'beam') {}
+    else if (x.k === 'column') { if (!(x.depth > 0)) return t('{id}: depth must be more than zero', { id }); if (!(x.height > 0)) return t('{id}: height must be more than zero', { id }); if (x.height > 6000) return t('{id}: height must be up to {v}', { id, v: fmtLen(6000) + ' ' + uLab() }); }
     else { if (!(x.height > 0)) return t('{id}: height must be more than zero', { id }); if (!(x.sill >= 0)) return t('{id}: height from floor cannot be negative', { id }); if (x.sill + x.height > H + 0.5) return t('{id} is taller than wall {n}', { id, n: x.wall + 1 }); }
     for (let b = a + 1; b < w.ext.length; b++) {
-      const y = w.ext[b]; if (y.wall !== x.wall) continue;
+      const y = w.ext[b]; if (y.wall !== x.wall || x.k === 'beam' || y.k === 'beam') continue;
       const [t0, t1] = extSpan(y, L);
       if (s0 < t1 - 0.5 && t0 < s1 - 0.5) return t('{a} and {b} overlap on wall {n}', { a: id, b: nm[b], n: x.wall + 1 });
     }
@@ -12608,10 +12613,11 @@ function stepWalls(box) {
   const fl = (label, el) => h('label', { class: 'fld' }, h('span', null, label), el);
   const addExt = (k) => {
     const lens = calc(), D = EXT_DEF[k], nc = w.ext.filter(e => e.k === 'column').length;
-    const x = k === 'column'
+    const x = k === 'beam' ? { k, wall: 0, pos: 'whole', off: 0, width: Math.min(D.width, lens[0] > 0 ? lens[0] : D.width), depth: D.depth, drop: D.drop }
+      : k === 'column'
       ? { k, wall: 0, pos: nc === 0 ? 'left' : nc === 1 ? 'right' : 'custom', off: 500, width: D.width, depth: D.depth, height: w.hgt[0] }
       : { k, wall: 0, off: 300, width: D.width, height: D.height, sill: D.sill };
-    if (k !== 'column' && lens[0] > 0) { let g = 0; while (g++ < 60 && w.ext.some(y => y.wall === 0 && x.off < extSpan(y, lens[0])[1] && extSpan(y, lens[0])[0] < x.off + x.width)) x.off += 100; }
+    if (k !== 'column' && k !== 'beam' && lens[0] > 0) { let g = 0; while (g++ < 60 && w.ext.some(y => y.wall === 0 && x.off < extSpan(y, lens[0])[1] && extSpan(y, lens[0])[0] < x.off + x.width)) x.off += 100; }
     w.ext.push(x); renderExt(); updateSvg(); chk2();
   };
   const renderExt = () => {
@@ -12620,7 +12626,15 @@ function stepWalls(box) {
       const ws = h('select', null, Array.from({ length: S.n }, (_, i) => h('option', { value: i, selected: i === x.wall }, t('Wall {n}', { n: i + 1 }))));
       ws.addEventListener('change', () => { x.wall = +ws.value; updateSvg(); chk2(); });
       const kids = [h('div', { class: 'xt' }, h('span', null, nm[k] + ' · ' + extName(x.k)), h('div', { class: 'grow' }), h('button', { class: 'small', onclick: () => { w.ext.splice(k, 1); renderExt(); updateSvg(); chk2(); } }, t('Remove'))), fl(t('On wall'), ws)];
-      if (x.k === 'column') {
+      if (x.k === 'beam') {
+        const ps = h('select', null, [['whole', 'Whole wall'], ['left', 'Left end of the wall'], ['right', 'Right end of the wall'], ['custom', 'Custom position']].map(([v, l]) => h('option', { value: v, selected: v === x.pos }, t(l))));
+        const offF = fl(`${t('Distance from left end')} (${uLab()})`, numIn(() => x.off, v => { x.off = v; })), lenF = fl(`${t('Length')} (${uLab()})`, numIn(() => x.width, v => { x.width = v; }));
+        const vis = () => { offF.style.display = x.pos === 'custom' ? '' : 'none'; lenF.style.display = x.pos === 'whole' ? 'none' : ''; }; vis();
+        ps.addEventListener('change', () => { x.pos = ps.value; vis(); updateSvg(); chk2(); });
+        kids.push(fl(t('Position'), ps), offF, lenF,
+          fl(`${t('Width (into the room)')} (${uLab()})`, numIn(() => x.depth, v => { x.depth = v; })),
+          fl(`${t('Drop from the ceiling')} (${uLab()})`, numIn(() => x.drop, v => { x.drop = v; })));
+      } else if (x.k === 'column') {
         const ps = h('select', null, [['left', 'Left end of the wall'], ['right', 'Right end of the wall'], ['custom', 'Custom position']].map(([v, l]) => h('option', { value: v, selected: v === x.pos }, t(l))));
         const offF = fl(`${t('Distance from left end')} (${uLab()})`, numIn(() => x.off, v => { x.off = v; }));
         offF.style.display = x.pos === 'custom' ? '' : 'none';
@@ -12660,7 +12674,11 @@ function stepWalls(box) {
       const A = P[i], B = P[(i + 1) % P.length], ln = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, ux = (B[0] - A[0]) / ln, uy = (B[1] - A[1]) / ln, nx = -uy, ny = ux;
       const [s0, s1] = extSpan(x, L), a0 = [A[0] + ux * s0 * sc, A[1] + uy * s0 * sc], a1 = [A[0] + ux * s1 * sc, A[1] + uy * s1 * sc];
       const mid = [(a0[0] + a1[0]) / 2, (a0[1] + a1[1]) / 2];
-      if (x.k === 'column') {
+      if (x.k === 'beam') {
+        const dd = Math.max(x.depth || 0, 1) * sc, q = [a0, a1, [a1[0] + nx * dd, a1[1] + ny * dd], [a0[0] + nx * dd, a0[1] + ny * dd]];
+        ex += `<polygon data-k="${k}" points="${q.map(p => p.join(',')).join(' ')}" fill="#7c3aed" fill-opacity=".22" stroke="#7c3aed" stroke-width="2" stroke-dasharray="6 4" stroke-linejoin="round"/>`;
+        ex += `<text x="${mid[0] + nx * (dd + 11)}" y="${mid[1] + ny * (dd + 11) + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="#6d28d9">${nm[k]}</text>`;
+      } else if (x.k === 'column') {
         const dd = Math.max(x.depth || 0, 1) * sc, Q = colQuad(x.width, x.fw ?? x.width, x.dl ?? x.depth, x.dr ?? x.depth), q = Q.map(([u, v]) => [a0[0] + ux * u * sc + nx * v * sc, a0[1] + uy * u * sc + ny * v * sc]);
         ex += `<polygon data-k="${k}" points="${q.map(p => p.join(',')).join(' ')}" fill="#0f766e" stroke="#0f766e" stroke-width="3" stroke-linejoin="round"/>`;
         ex += `<text x="${mid[0] + nx * (dd + 11)}" y="${mid[1] + ny * (dd + 11) + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="#111827">${nm[k]}</text>`;
@@ -12679,7 +12697,7 @@ function stepWalls(box) {
         const off = 22 + Math.abs(nx) * 30 + Math.max(0, ((w.bulge && w.bulge[i]) || 0) * sc), tx = cx + nx * off, ty = cy + ny * off + 4, txt = fmtLen(lens[i]) + (w.twoLen && w.lenTop && w.lenTop[i] > 0 ? ' / ' + fmtLen(w.lenTop[i]) : '') + ' ' + uLab() + (w.sameH ? '' : ' · ↕' + fmtLen(w.hgt[i]));
         lab += `<text x="${tx}" y="${ty}" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(txt)}</text>`; } }
     svgBox.innerHTML = `<svg viewBox="0 0 ${mx * sc + 2 * padX} ${my * sc + 2 * padY}" width="100%" style="max-width:560px"><path d="${roomPathD(P, w.bulge || [], sc)}" fill="#e6f2f0" stroke="#0f766e" stroke-width="3" stroke-linejoin="round"/>${ex}${snapW && snapW.on ? (() => { const A = P[snapW.i], B = P[(snapW.i + 1) % P.length], mx2 = (A[0] + B[0]) / 2, my2 = (A[1] + B[1]) / 2, dx = B[0] - A[0], dy = B[1] - A[1], l = Math.hypot(dx, dy) || 1; return `<line x1="${mx2 - dy / l * 26}" y1="${my2 + dx / l * 26}" x2="${mx2 + dy / l * 26}" y2="${my2 - dx / l * 26}" stroke="#dc2626" stroke-width="2" stroke-dasharray="4 3"/>`; })() : ''}${lab}</svg>`
-      + (w.ext.length ? `<div class="xleg">${esc(t('D = door, W = window, C = column'))} · ${esc(t('Drag them on the drawing to move them'))}</div>` : '');
+      + (w.ext.length ? `<div class="xleg">${esc(t('D = door, W = window, C = column'))}${w.ext.some(e => e.k === 'beam') ? ', B = ' + esc(t('Beam')) : ''} · ${esc(t('Drag them on the drawing to move them'))}</div>` : '');
   };
   let geo = null, dragK = -1;
   const svgPt = e => { const sv = svgBox.querySelector('svg'); if (!sv) return null; const pt = sv.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const q = pt.matrixTransform(sv.getScreenCTM().inverse()); return [q.x, q.y]; };
@@ -12691,7 +12709,7 @@ function stepWalls(box) {
     if (!best || !(lens[best.i] > x.width)) return;
     x.wall = best.i; let off = clamp(Math.round((best.s - x.width / 2) / 10) * 10, 0, lens[best.i] - x.width);
     const mid = (lens[best.i] - x.width) / 2; snapW = { i: best.i, on: Math.abs(off - mid) < 14 / sc }; if (snapW.on) off = Math.round(mid);
-    if (x.k === 'column') { x.pos = 'custom'; } x.off = off; updateSvg();
+    if (x.k === 'column' || x.k === 'beam') { x.pos = 'custom'; } x.off = off; updateSvg();
   });
   const endDrag = () => { if (dragK < 0) return; dragK = -1; snapW = null; svgBox.classList.remove('drag'); renderExt(); chk2(); };
   svgBox.addEventListener('pointerup', endDrag); svgBox.addEventListener('pointercancel', endDrag);
@@ -12724,7 +12742,7 @@ function stepWalls(box) {
         w.sameH ? h('label', { class: 'fld' }, h('span', null, `${t('Wall height')} (${uLab()})`), hIn) : null,
         h('h3', null, t('Doors, windows and columns')),
         h('p', { class: 'note' }, t('Optional. Positions are measured from the left end of each wall, as you look at the wall from inside the room.')),
-        h('div', { class: 'xbar' }, h('button', { onclick: () => addExt('door') }, '+ ' + t('Door')), h('button', { onclick: () => addExt('window') }, '+ ' + t('Window')), h('button', { onclick: () => addExt('column') }, '+ ' + t('Column / pillar'))),
+        h('div', { class: 'xbar' }, h('button', { onclick: () => addExt('door') }, '+ ' + t('Door')), h('button', { onclick: () => addExt('window') }, '+ ' + t('Window')), h('button', { onclick: () => addExt('column') }, '+ ' + t('Column / pillar')), h('button', { onclick: () => addExt('beam') }, '+ ' + t('Beam'))),
         h('div', { class: 'xnone' }, ...[['noDoor', 'No door'], ['noWin', 'No window']].map(([k, l]) => h('label', { class: 'chk' }, (() => { const c = h('input', { type: 'checkbox', checked: !!w[k] }); c.addEventListener('change', () => { w[k] = c.checked; msg.textContent = ''; }); return c; })(), h('span', null, t(l))))),
         extBox),
       h('div', { class: 'wstick' }, svgBox, sketchBox)),
@@ -12815,6 +12833,11 @@ function createFromWizard(w) {
   for (const x of (w.ext || [])) {
     const wl = ws[x.wall]; if (!wl) continue;
     const [s0, s1] = extSpan(x, wl.L);
+    if (x.k === 'beam') {
+      const it = makeItem(d, 'beam'), c = G.add(G.add(wl.a, G.mul(wl.e, (s0 + s1) / 2)), G.mul(wl.n, x.depth / 2));
+      Object.assign(it, { x: r1(c.x), y: r1(c.y), rot: ((Math.atan2(-wl.n.x, wl.n.y) * 180 / Math.PI) % 360 + 360) % 360, w: r1(s1 - s0), d: x.depth, h: x.drop });
+      it.elev = Math.max(0, (wl.h || d.room.height) - x.drop); d.items.push(it); continue;
+    }
     if (x.k === 'column') {
       const it = makeItem(d, 'column'), c = G.add(G.add(wl.a, G.mul(wl.e, (s0 + s1) / 2)), G.mul(wl.n, x.depth / 2));
       const horiz = Math.abs(wl.e.x) >= Math.abs(wl.e.y), fw = x.fw ?? x.width, dl = x.dl ?? x.depth, dr = x.dr ?? x.depth;
@@ -12878,7 +12901,7 @@ addAR({
   'Not chosen (material colour is used)': 'غير محدد (يُستخدم لون الخامة)', 'No colour chosen yet': 'لم يتم اختيار لون',
   'Choose the kitchen colour code first': 'اختر كود لون المطبخ الأول', 'Choose the kitchen type first': 'اختر نوع المطبخ الأول', 'Type the kitchen type name': 'اكتب اسم نوع المطبخ',
   'OK, open the plan': 'تمام، افتح المخطط', 'Project created. Place the cabinets on the plan.': 'تم إنشاء المشروع. ضع الوحدات على المخطط.', 'Kitchen': 'مطبخ',
-  'Doors, windows and columns': 'أبواب وشبابيك وأعمدة', 'Optional. Positions are measured from the left end of each wall, as you look at the wall from inside the room.': 'اختياري. المواضع بتتقاس من الطرف الأيسر لكل حائط وإنت بتبص عليه من جوه الأوضة.',
+  'Doors, windows and columns': 'أبواب وشبابيك وأعمدة وكمرات', 'Optional. Positions are measured from the left end of each wall, as you look at the wall from inside the room.': 'اختياري. المواضع بتتقاس من الطرف الأيسر لكل حائط وإنت بتبص عليه من جوه الأوضة.',
   'On wall': 'على الحائط', 'Position': 'الموضع', 'Left end of the wall': 'الطرف الأيسر للحائط', 'Right end of the wall': 'الطرف الأيمن للحائط', 'Custom position': 'موضع مخصص', 'Distance from left end': 'المسافة من الطرف الأيسر',
   'Width along wall': 'العرض على امتداد الحائط', 'Depth from wall': 'العمق من الحائط', 'Height from floor': 'الارتفاع من الأرض', 'D = door, W = window, C = column': 'D = باب، W = شباك، C = عمود',
   '{id}: width must be more than zero': '{id}: العرض لازم يكون أكبر من صفر', '{id}: depth must be more than zero': '{id}: العمق لازم يكون أكبر من صفر', '{id}: height must be more than zero': '{id}: الارتفاع لازم يكون أكبر من صفر',
@@ -22868,7 +22891,7 @@ function permDialog(m, done) {
     h('h3', null, '🔐 ' + t('Permissions of {e}', { e: m.name || m.email })),
     h('div', { class: 'brow' }, h('small', { class: 'note' }, t('Pages he sees')), h('span', { class: 'grow' }), h('button', { class: 'small', onclick: () => all(true) }, t('All')), h('button', { class: 'small', onclick: () => all(false) }, t('None'))),
     permExtra(P, m), list,
-    h('div', { class: 'mbtns' }, h('button', { class: 'primary', onclick: async () => { try { await sb('members?id=eq.' + m.id, { method: 'PATCH', prefer: 'return=minimal', body: { perms: P } }); m.perms = P; ov.remove(); toast(t('Saved. It applies the next time he opens the program.')); done && done(); } catch (e) { toast(String(e.message || e)); } } }, t('Save')), h('button', { onclick: () => ov.remove() }, t('Cancel')))));
+    h('div', { class: 'mbtns' }, h('button', { class: 'primary', onclick: async () => { try { if (m.__onSave) { await m.__onSave(P); ov.remove(); done && done(); return; } await sb('members?id=eq.' + m.id, { method: 'PATCH', prefer: 'return=minimal', body: { perms: P } }); m.perms = P; ov.remove(); toast(t('Saved. It applies the next time he opens the program.')); done && done(); } catch (e) { toast(String(e.message || e)); } } }, t('Save')), h('button', { onclick: () => ov.remove() }, t('Cancel')))));
   document.body.append(ov);
 }
 { const base = cloudCompanyPanel; cloudCompanyPanel = async function () {
@@ -22898,9 +22921,16 @@ function permExtra(P, m) {
   const pj = h('div', { class: 'pmrow pmx' }); const drawPj = () => { pj.textContent = '';
     pj.append(h('b', null, '📁 ' + t('Projects he sees')), h('div', { class: 'seg fin pmseg' }, [['all', 'Every project'], ['own', 'Only his own'], ['pick', 'Chosen projects']].map(([k, l]) => h('button', { type: 'button', class: P.projects.mode === k ? 'on' : '', onclick: () => { P.projects.mode = k; drawPj(); } }, t(l)))));
     pj.append(h('div', { class: 'pmsub' }, h('label', null, tick(sub('projects', 'new'), setSub('projects', 'new')), h('span', null, t('He can make a new project'))), h('label', null, tick(sub('projects', 'free'), setSub('projects', 'free')), h('span', null, t('He can use Free Draw')))));
-    if (P.projects.mode === 'pick') pj.append(idx == null ? h('small', { class: 'note' }, t('Loading…')) : idx.length ? h('div', { class: 'pmsub pmpick' }, idx.map(x => h('label', null, tick((P.projects.ids || []).includes(x.id), v => { P.projects.ids = (P.projects.ids || []).filter(i => i !== x.id); if (v) P.projects.ids.push(x.id); }), h('span', null, (x.name || '—') + (x.customer ? ' · ' + x.customer : ''))))) : h('small', { class: 'note' }, t('No projects saved yet.'))); };
+    // the projects: ticks (chosen projects), and ⚙ for rules of his own in one project
+    const pick = P.projects.mode === 'pick';
+    pj.append(h('small', { class: 'note' }, pick ? t('Tick the projects he sees. ⚙ = rules for him in that project only.') : t('⚙ = rules for him in that project only.')));
+    pj.append(idx == null ? h('small', { class: 'note' }, t('Loading…')) : idx.length ? h('div', { class: 'pmsub pmpick' }, idx.map(x => { const own = P.pp && P.pp[x.id];
+      return h('div', { class: 'pmprow' }, pick ? h('label', null, tick((P.projects.ids || []).includes(x.id), v => { P.projects.ids = (P.projects.ids || []).filter(i => i !== x.id); if (v) P.projects.ids.push(x.id); }), h('span', null, (x.name || '—') + (x.customer ? ' · ' + x.customer : ''))) : h('span', { class: 'grow' }, (x.name || '—') + (x.customer ? ' · ' + x.customer : '')),
+        h('span', { class: 'grow' }), own ? h('small', { class: 'pmown' }, t('Own rules')) : null,
+        h('button', { type: 'button', class: 'small', title: t('His rules in this project'), onclick: () => permProjDialog(m, P, x, drawPj) }, '⚙'),
+        own ? h('button', { type: 'button', class: 'small linkbtn', title: t('Back to his general rules'), onclick: () => { delete P.pp[x.id]; drawPj(); } }, '✕') : null); })) : h('small', { class: 'note' }, t('No projects saved yet.'))); };
   drawPj();
-  return h('div', { class: 'pmextra' }, pj,
+  return h('div', { class: 'pmextra' }, m && m.__proj ? null : pj,
     h('div', { class: 'pmrow pmx' }, h('b', null, '💰 ' + t('Prices')), h('div', { class: 'pmsub' }, h('label', null, tick(sub('money', 'prices'), setSub('money', 'prices')), h('span', null, t('He sees the prices (everywhere: quote, manufacturing, projects, accessory prices…)'))))),
     h('div', { class: 'pmrow pmx' }, h('b', null, '👤 ' + t('Client details')), h('div', { class: 'pmsub' }, [['name', 'The client name'], ['contact', 'The client phone, e-mail and address'], ['delivery', 'The delivery details'], ['edit', 'He can change the client details']].map(([k, l]) => h('label', null, tick(sub('customer', k), setSub('customer', k)), h('span', null, t(l)))))),
     h('small', { class: 'note' }, t('Unticked = hidden from him everywhere.')));
@@ -22992,7 +23022,7 @@ function permTimed(pr) { return Promise.race([pr, new Promise((_, no) => setTime
 function permNoRpc(e) { return /kds_pull|kds_push|Could not find the function|PGRST202|404/i.test(String(e && e.message || e)); }
 // when his rules change, what this device kept from before is cleared and fetched again (so nothing hidden stays here)
 const permSigKey = () => 'kds.cloud.permsig.' + (CLOUD.ctx ? CLOUD.ctx.cid : '');
-function permSig() { return permStaff() ? JSON.stringify((PERM.p) || {}) : ''; }
+function permSig() { return permStaff() ? JSON.stringify((PERM.base || PERM.p) || {}) : ''; }
 function permNeedsPurge() { if (!permStaff()) return false; let old = null; try { old = localStorage.getItem(permSigKey()); } catch (e) {} return old !== permSig(); }
 function permPurge() {
   const pre = CLOUD.ns; if (!pre) return;
@@ -23103,6 +23133,39 @@ const canEditCust = () => !PERM.p || canDo('customer', 'edit');
     for (const el of document.querySelectorAll('.custdlg input')) el.disabled = true;
   } catch (e) {} }; }
 const permMaskNeeded0 = permMaskNeeded;
+
+// ---------- rules for one project: perms.pp[project id] = { tabs, sub } (pages, design, prices, client details…), in place of his general rules there
+addAR({ 'Own rules': 'صلاحيات خاصة', 'His rules in this project': 'صلاحياته في المشروع ده', 'Back to his general rules': 'رجّعه لصلاحياته العامة',
+  'Tick the projects he sees. ⚙ = rules for him in that project only.': 'علّم على المشاريع اللي يشوفها. ⚙ = صلاحيات ليه في المشروع ده بس.', '⚙ = rules for him in that project only.': '⚙ = صلاحيات ليه في المشروع ده بس.',
+  '{e} in the project {p}': '{e} في مشروع {p}', 'Saved with his rules: press Save.': 'اتحفظت مع صلاحياته: دوس حفظ.' });
+function permEffOf(base, pid) {
+  const q = base && base.pp && pid && base.pp[pid]; if (!q) return base;
+  const sub = Object.assign({}, base.sub || {}); for (const g of Object.keys(q.sub || {})) sub[g] = Object.assign({}, sub[g] || {}, q.sub[g]);
+  return Object.assign({}, base, { tabs: Object.assign({}, base.tabs || {}, q.tabs || {}), sub });
+}
+// P = the general rules being edited; x = the project. It is saved with them (the general dialog's Save)
+function permProjDialog(m, P, x, after, direct) {
+  const eff = JSON.parse(JSON.stringify(permEffOf(P, x.id) || {})); delete eff.pp; delete eff.projects;
+  const m2 = Object.assign({}, m, { __proj: true, name: t('{e} in the project {p}', { e: m.name || m.email, p: x.name || '—' }), perms: eff,
+    __onSave: async Q => { P.pp = P.pp || {}; P.pp[x.id] = { tabs: Q.tabs || {}, sub: Q.sub || {} }; await (after && after()); if (!direct) toast(t('Saved with his rules: press Save.')); } });
+  permDialog(m2);
+}
+// in the program: the rules of the open project
+{ const base = permLoad; permLoad = function () { const r = base.apply(this, arguments); PERM.base = PERM.p; return r; }; }
+function permUseProject() { if (!PERM.base) return; const eff = permEffOf(PERM.base, App.doc && App.doc.id); if (eff !== PERM.p) PERM.p = eff; }
+{ const base = permApply; permApply = function () { try { permUseProject(); } catch (e) {} return base.apply(this, arguments); }; }
+{ const base = openDoc; openDoc = function () { const r = base.apply(this, arguments); try { permUseProject(); } catch (e) {} return r; }; }
+// the 👥 window of a project: ⚙ for each employee's rules there (saved at once)
+{ const base = projectAssign; projectAssign = async function (pid, pname) {
+  await base.apply(this, arguments);
+  try { const box = [...document.querySelectorAll('.pasbox')].pop(); if (!box) return; const cid = CLOUD.ctx && CLOUD.ctx.cid;
+    const mem = await sb('members?select=id,email,name,role,active,perms&company_id=eq.' + cid) || [];
+    for (const row of box.querySelectorAll('.pasrow')) { const em = (row.querySelector('small[dir=ltr]') || {}).textContent; const m = mem.find(z => z.email === em); if (!m || row.querySelector('.pasgear')) continue;
+      row.append(h('button', { type: 'button', class: 'small pasgear', title: t('His rules in this project'), onclick: e => { e.preventDefault(); e.stopPropagation();
+        const P = JSON.parse(JSON.stringify(m.perms || {}));
+        permProjDialog(m, P, { id: pid, name: pname }, async () => { try { await sb('members?id=eq.' + m.id, { method: 'PATCH', prefer: 'return=minimal', body: { perms: P } }); m.perms = P; toast(t('Saved')); } catch (er) { toast(String(er.message || er)); } }, true); } }, '⚙')); }
+  } catch (e) { console.warn(e); }
+}; }
 
 // =====================================================================
 // The super admin's page: the companies first (each one opens its profile: details, users and their permissions, projects),
@@ -23229,6 +23292,20 @@ function u2RoomClose() { U2.room = false; renderAll(); u2Relayout(); }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && U2.room && !App.sel && !document.querySelector('.modal, #flow') && !VID.drawing) u2RoomClose(); });
 // the video path on the plan: only while drawing it or while the video window is open
 { const base = videoDialog; videoDialog = function () { const r = base.apply(this, arguments); try { draw2D(); const mo = new MutationObserver(() => { if (!document.querySelector('.vidbox')) { mo.disconnect(); try { draw2D(); } catch (e) {} } }); mo.observe(document.body, { childList: true }); } catch (e) {} return r; }; }
+
+// ---------- pin the room settings: they stay open (after choosing a unit and leaving it, they come back)
+addAR({ 'Pin it (keep it open)': 'ثبّتها (تفضل مفتوحة)', 'Pinned': 'متثبّتة' });
+try { U2.pin = localStorage.getItem('kds.u2.roompin') === '1'; } catch (e) {}
+{ const base = u2Props; u2Props = function () {
+  if (U2.pin && !App.sel) U2.room = true;
+  const r = base.apply(this, arguments);
+  try { const x = document.querySelector('#props .u2roomx'); if (x && !x.querySelector('.u2pin')) {
+      const b = h('button', { type: 'button', class: 'small u2pin' + (U2.pin ? ' on' : ''), title: t('Pin it (keep it open)'), onclick: () => { U2.pin = !U2.pin; try { localStorage.setItem('kds.u2.roompin', U2.pin ? '1' : '0'); } catch (e) {} renderAll(); } }, '📌' + (U2.pin ? ' ' + t('Pinned') : ''));
+      const close = x.querySelector('button:last-child'); close ? close.before(b) : x.append(b); } } catch (e) {}
+  return r; }; }
+// closing it by hand unpins it
+{ const base = u2RoomClose; u2RoomClose = function () { U2.pin = false; try { localStorage.setItem('kds.u2.roompin', '0'); } catch (e) {} return base.apply(this, arguments); }; }
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.u2roombtn'); if (b && U2.room && !App.sel && U2.pin) { U2.pin = false; try { localStorage.setItem('kds.u2.roompin', '0'); } catch (er) {} } }, true);
 
 // =====================================================================
 // The kitchen form → the drawing: a corner unit chosen from the library takes the corner's place; a chosen sink always
@@ -23459,7 +23536,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('#flow .fnav .primary'); if (!b || FLOW.step !== 'style' || FLOW.mode === 'free') return;
   const w = FLOW.w; if (!kfNeedsSink(w) || kfSinkOf(w)) return;
   e.preventDefault(); e.stopImmediatePropagation(); toast(t('Choose the sink first: it is required.'));
-  libPicker('🚰 ' + t('Choose the sink'), kfSinkChoices(), null, id => { if (w.form) { w.form.appDef = w.form.appDef || {}; w.form.appDef.sink = id; } w.sinkDef = id; setTimeout(() => b.click(), 50); });
+  libPicker('🚰 ' + t('Choose the sink'), kfSinkChoices(), null, id => { if (w.form) { w.form.appDef = w.form.appDef || {}; w.form.appDef.sink = id; } w.sinkDef = id; setTimeout(() => { const nb = document.querySelector('#flow .fnav .primary'); (nb && nb.isConnected ? nb : b).click(); }, 60); });
 }, true);
 { const base = createFromWizard; createFromWizard = function (w) {
   const r = base.apply(this, arguments);
@@ -23526,6 +23603,271 @@ function custDialog() {
 }
 { const base = fdSection; fdSection = function (it) { const s = base.apply(this, arguments);
   try { if (s && !(typeof canEditCust === 'function' && !canEditCust())) s.querySelector('.brow')?.append(h('button', { class: 'small', onclick: custDialog }, '👤 ' + t('Client details'))); } catch (e) {} return s; }; }
+
+// =====================================================================
+// A concrete beam coming down from the ceiling; the wall tiles go on beams and columns; units can be cut out (notched)
+// around a column or a beam (shown in the cut list with a small drawing); wall units can be lowered under a beam;
+// top boxes (ceiling boxes) over the wall units, with their own handle; the extractor (hood or wall fan) must be chosen.
+// =====================================================================
+addAR({
+  'Whole wall': 'الحيطة كلها', 'Width (into the room)': 'العرض (لجوه الأوضة)', 'Beam (concrete, from the ceiling)': 'كمرة خرسانة (نازلة من السقف)', 'Beam': 'كمرة', 'Drop from the ceiling': 'نازلة من السقف', 'Length': 'الطول',
+  'Lower the units under it': 'نزّل الوحدات اللي تحتها', 'By (cm)': 'بمقدار (سم)', 'Only the units under the beam': 'اللي تحت الكمرة بس', 'All wall units on the same wall': 'كل العلوي اللي على نفس الحيطة', 'All the wall units': 'كل العلوي في المطبخ',
+  'Lower': 'نزّل', '{n} units lowered by {v} cm.': 'نزلت {n} وحدة {v} سم.', 'No wall units to lower here.': 'مفيش وحدات علوي هنا تنزل.',
+  '{a} goes {v} cm into the beam — lower it, or cut it out around the beam': '{a} داخل في الكمرة {v} سم — نزّله، أو فرّغه حوالين الكمرة',
+  '{a} touches {b} — cut the unit out around it (its properties), or move it': '{a} داخل في {b} — فرّغ الوحدة حواليه (من خصائصها)، أو حرّكها',
+  'Cut-out around a column / beam': 'تفريغ حوالين عمود / كمرة', 'Cut the unit out around it': 'فرّغ الوحدة حواليه', 'Cut-out {a} × {b} × {c} cm': 'تفريغ {a} × {b} × {c} سم',
+  'This unit goes into a column or a beam.': 'الوحدة دي داخلة في عمود أو كمرة.', 'Parts with a cut-out': 'قطع فيها تفريغ', 'cut-out': 'تفريغ', 'Edge band of the cut-outs': 'شريط حرف التفريغات',
+  'Top boxes (ceiling boxes)': 'علب السقف', 'Top box — lift-up door': 'علبة سقف — درفة قلابة لفوق', 'Top box — doors': 'علبة سقف — درف', 'Top box — glass door': 'علبة سقف — درفة زجاج', 'Top box — open': 'علبة سقف — مفتوحة',
+  'Handle of the top boxes': 'مقبض علب السقف', 'Same as the other units': 'زي باقي الوحدات', 'Up to the ceiling': 'لحد السقف', 'Put a wall unit first, then the top box over it.': 'حط دولاب علوي الأول، وبعدين علبة السقف فوقه.',
+  'Top boxes over all the wall units': 'علب سقف فوق كل العلوي', 'Recessed handle (gola)': 'مقبض جولا (غاطس)', 'Choose the extractor': 'اختار الشفاط', 'Choose the extractor first: it is required.': 'لازم تختار الشفاط الأول.',
+  'The fan goes in the window': 'الشفاط هيتركب في الشباك', 'Where in the window?': 'فين في الشباك؟', 'Fan size': 'مقاس الشفاط', 'OK': 'تمام',
+  'There is no window: the fan was put on the wall near the cooker.': 'مفيش شباك: الشفاط اتحط على الحيطة جنب البوتاجاز.',
+});
+
+// ---------- the beam
+DEFS.beam = { v: 1, cat: 'structure', name: 'Beam (concrete, from the ceiling)', w: [100, 12000, 2000], d: [100, 1500, 250], h: [50, 1500, 300], elev: 2400, params: {}, beam: 1 };
+{ const g = CATALOG_GROUPS.find(x => x[0] === 'Room structure'); if (g && !g[1].includes('beam')) g[1].push('beam'); }
+const isStruct = o => o && (o.def === 'column' || o.def === 'beam');
+const beamFix = (doc, it) => { if (it && it.def === 'beam' && doc && doc.room) { const e = Math.max(0, doc.room.height - it.h); if (it.elev !== e) it.elev = e; } };
+{ const base = addItem; addItem = function (defId) { const r = base.apply(this, arguments); try { if (defId === 'beam') { const it = App.doc.items[App.doc.items.length - 1]; if (it && it.def === 'beam') { beamFix(App.doc, it); renderAll(); } } } catch (e) {} return r; }; }
+// the catalog's "Room" group: a beam tile after the column
+ICO.beam = '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M2 4h20v6H2z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 10l3-6M9 10l3-6M14 10l3-6" stroke="currentColor" stroke-width="1.2"/><path d="M2 20h20" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2 2"/></svg>';
+{ const base = renderCatalog; renderCatalog = function () { const r = base.apply(this, arguments);
+  try { const g = document.querySelector('#catalog .cgtop-room .cgrid'); if (g && !g.querySelector('.cbeam')) { const col = [...g.children].find(b => (b.textContent || '').includes(t('Column / pillar')));
+      const b = h('button', { class: 'citem room cbeam', onclick: () => addItem('beam') }, h('span', { class: 'cico', html: ICO.beam }), h('span', { class: 'cname' }, t('Beam')));
+      col ? col.after(b) : g.append(b); const sm = document.querySelector('#catalog .cgtop-room summary small'); if (sm) sm.textContent = g.children.length; } } catch (e) {}
+  return r; }; }
+
+// ---------- 3D: beams and columns carry the wall tiles where the tiled band reaches them
+function structFaces(out, it) {
+  const doc = App.doc, wf = doc.finish.wall, fp = footprint(it), z0 = it.elev, z1 = it.elev + it.h;
+  const b0 = wf.mode === 'tiles' ? (wf.from || 0) : 0, b1 = wf.mode === 'tiles' ? (wf.to > 0 ? wf.to : doc.room.height) : 0;
+  const cuts = [z0, ...[b0, b1].filter(z => z > z0 + .5 && z < z1 - .5), z1].sort((p, q) => p - q);
+  for (let k = 0; k < cuts.length - 1; k++) {
+    const za = cuts[k], zb = cuts[k + 1], mid = (za + zb) / 2, tiled = wf.mode === 'tiles' && mid > b0 && mid < b1;
+    const i0 = out.length, col0 = tiled ? (wf.img ? wf.groutColor : wf.tileColor) : wf.color, col = typeof mix === 'function' ? mix(col0, '#000000', .07) : col0;
+    prism(out, fp, za, zb, col, it.id, { gloss: 5, skipTop: k < cuts.length - 2 || it.def === 'beam', skipBottom: k > 0 || it.def === 'column' });
+    if (tiled) for (let i = i0; i < out.length; i++) { const f = out[i]; if (Math.abs(f.n.y) > .5) continue;
+      const lo = f.pts.filter(p => Math.abs(p.y - za) < .5); if (lo.length < 2) continue; const a = { x: lo[0].x, y: lo[0].z }, d = { x: lo[1].x - lo[0].x, y: lo[1].z - lo[0].z }, L = Math.hypot(d.x, d.y) || 1;
+      f.tex = { kind: 'wall', a, e: { x: d.x / L, y: d.y / L } }; }
+  }
+}
+{ const base = itemFaces; itemFaces = function (out, it, S) {
+  if (it && it.def === 'beam') { if (it.hidden) return; beamFix(App.doc, it); structFaces(out, it); return; }
+  if (it && it.def === 'column' && !it.hidden && !(it.params && it.params.quad)) { const n0 = out.length; base.apply(this, arguments);
+    // keep what the column chain adds (the bridge worktop), the column box itself gets the tiles
+    const extra = out.splice(n0).slice(6); structFaces(out, it); out.push(...extra); return; }
+  return base.apply(this, arguments);
+}; }
+// 2D: a beam is above everything: dashed, with its size; columns and beams drawn over the units (a cut-out shows as such)
+{ const base = drawItem2D; drawItem2D = function (ctx, it) {
+  if (!it || it.def !== 'beam') return base.apply(this, arguments);
+  if (it.hidden) return; const fp = footprint(it).map(toS), sel = App.sel?.kind === 'item' && App.sel.id === it.id;
+  ctx.save(); ctx.beginPath(); fp.forEach((s, i) => i ? ctx.lineTo(s.x, s.y) : ctx.moveTo(s.x, s.y)); ctx.closePath();
+  ctx.fillStyle = 'rgba(120,125,133,.18)'; ctx.fill(); ctx.setLineDash([8, 5]); ctx.lineWidth = sel ? 2.4 : 1.4; ctx.strokeStyle = sel ? C2.accent : '#5b616a'; ctx.stroke(); ctx.setLineDash([]);
+  ctx.clip(); ctx.strokeStyle = 'rgba(91,97,106,.35)'; ctx.lineWidth = 1; const c = toS(it), R = Math.max(it.w, it.d) * V.s;
+  for (let k = -R; k < R; k += 9) { ctx.beginPath(); ctx.moveTo(c.x + k - R, c.y - R); ctx.lineTo(c.x + k + R, c.y + R); ctx.stroke(); }
+  ctx.restore();
+  ctx.save(); ctx.translate(c.x, c.y); let a = it.rot * Math.PI / 180; if (a > Math.PI / 2 || a < -Math.PI / 2) a += Math.PI; ctx.rotate(a);
+  ctx.fillStyle = '#3f444b'; ctx.font = '600 11px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(t('Beam') + ' ' + fmtLen(it.d) + ' · ↓' + fmtLen(it.h), 0, 0); ctx.restore();
+}; }
+
+// ---------- what a unit has inside a column / beam (in the unit's own frame: u across 0..W, v from the back 0..D, z up from its bottom)
+function notchBoxes(doc, it) {
+  if (!it || !isCab(it) || it.hidden) return [];
+  const out = [], W = it.w, D = it.d, z0i = it.elev || 0, z1i = z0i + it.h;
+  for (const s of doc.items) { if (!isStruct(s) || s.hidden) continue; beamFix(doc, s);
+    const za = Math.max(z0i, s.elev || 0), zb = Math.min(z1i, (s.elev || 0) + s.h); if (zb - za < 2) continue;
+    if (!ovl(Object.assign({}, it, { elev: 0, h: 1 }), Object.assign({}, s, { elev: 0, h: 1 }))) continue;
+    const loc = footprint(s).map(p => G.rot(G.sub(p, it), -it.rot));
+    const u0 = clamp(Math.min(...loc.map(p => p.x)) + W / 2, 0, W), u1 = clamp(Math.max(...loc.map(p => p.x)) + W / 2, 0, W);
+    const v0 = clamp(Math.min(...loc.map(p => p.y)) + D / 2, 0, D), v1 = clamp(Math.max(...loc.map(p => p.y)) + D / 2, 0, D);
+    if (u1 - u0 < 2 || v1 - v0 < 2) continue;
+    out.push({ s, u0: Math.round(u0), u1: Math.round(u1), v0: Math.round(v0), v1: Math.round(v1), z0: Math.round(za - z0i), z1: Math.round(zb - z0i) });
+  }
+  return out;
+}
+const isNotched = it => !!(it && it.params && it.params.notch);
+// the checks: a notched unit is fine; otherwise say what to do (a beam: by how much it goes in)
+{ const base = validateDoc; validateDoc = function (doc) {
+  for (const it of doc.items) beamFix(doc, it);
+  const iss = base.apply(this, arguments), byId = id => doc.items.find(o => o.id === id);
+  return iss.filter(x => { if (!x.ref2 || !x.ref) return true; const a = byId(x.ref.id), b = byId(x.ref2); if (!a || !b) return true;
+    const st = isStruct(a) ? a : isStruct(b) ? b : null, u = st === a ? b : a; if (!st) return true; if (isStruct(u)) return false;   // a beam on a column is normal
+    if (isCab(u) && isNotched(u)) return false;   // cut out around it: no clash
+    if (isCab(u)) { if (st.def === 'beam') { const v = Math.round(((u.elev + u.h) - st.elev) / 10); Object.assign(x, { lvl: 'warn', msg: '{a} goes {v} cm into the beam — lower it, or cut it out around the beam', p: { a: labelOf(doc, u), v } }); }
+      else Object.assign(x, { lvl: 'warn', msg: '{a} touches {b} — cut the unit out around it (its properties), or move it', p: { a: labelOf(doc, u), b: t('Column / pillar') } }); }
+    return true; });
+}; }
+
+// ---------- the properties: a beam (its size, lowering the units under it); a unit in a column / beam (cut-out)
+{ const base = renderProps; renderProps = function () {
+  const r = base.apply(this, arguments);
+  try {
+    const it = selItem(), pr = $('#props'); if (!it || !pr) return r;
+    if (it.def === 'beam' && !pr.querySelector('.beamsec')) {
+      const cm = h('input', { type: 'number', value: 10, min: 1, max: 100, step: 1 }), mode = h('select', null, [['under', 'Only the units under the beam'], ['wall', 'All wall units on the same wall'], ['all', 'All the wall units']].map(([k, l]) => h('option', { value: k }, t(l))));
+      pr.querySelector('.sheethead, .ph')?.after(h('div', { class: 'sec beamsec' }, h('div', { class: 'ph' }, '🧱 ' + t('Lower the units under it')),
+        h('div', { class: 'grid2' }, h('label', { class: 'field' }, h('span', null, t('By (cm)')), cm), h('label', { class: 'field' }, h('span', null, ' '), mode)),
+        h('button', { class: 'small primary', onclick: () => beamLower(it, mode.value, (+cm.value || 0) * 10) }, '⬇ ' + t('Lower'))));
+    }
+    if (isCab(it) && !pr.querySelector('.notchsec')) { const nb = notchBoxes(App.doc, it);
+      if (nb.length || isNotched(it)) { const P = it.params = it.params || {};
+        const c = h('input', { type: 'checkbox', checked: P.notch || null }); c.addEventListener('change', () => edit(() => { if (c.checked) P.notch = 1; else delete P.notch; }));
+        pr.querySelector('.sheethead, .ph')?.after(h('div', { class: 'sec notchsec' }, h('div', { class: 'ph' }, '🧱 ' + t('Cut-out around a column / beam')), h('p', { class: 'note' }, t('This unit goes into a column or a beam.')),
+          h('label', { class: 'chk' }, c, h('span', null, t('Cut the unit out around it'))),
+          ...nb.map(b => h('small', { class: 'note' }, '• ' + t('Cut-out {a} × {b} × {c} cm', { a: Math.round((b.u1 - b.u0) / 10), b: Math.round((b.v1 - b.v0) / 10), c: Math.round((b.z1 - b.z0) / 10) }))))); } }
+  } catch (e) { console.warn(e); }
+  return r;
+}; }
+function beamLower(beam, mode, mm) {
+  const doc = App.doc, walls = wallsOf(doc); if (!(mm > 0)) return;
+  const wallU = o => isCab(o) && DEFS[o.def].cat === 'wall';
+  const under = doc.items.filter(o => wallU(o) && ovl(Object.assign({}, o, { elev: 0, h: 1 }), Object.assign({}, beam, { elev: 0, h: 1 })));
+  let L = [];
+  if (mode === 'under') L = under;
+  else if (mode === 'all') L = doc.items.filter(wallU);
+  else { const ws = new Set(); for (const o of under.length ? under : doc.items.filter(wallU).filter(o => G.dist(o, beam) < beam.w)) for (const w of walls) if (quOnWall(o, w) != null) ws.add(w);
+    L = doc.items.filter(o => wallU(o) && [...ws].some(w => quOnWall(o, w) != null)); }
+  if (!L.length) { toast(t('No wall units to lower here.')); return; }
+  // what stands on them (top boxes) comes down with them
+  const tops = doc.items.filter(o => DEFS[o.def] && DEFS[o.def].topBox && !L.includes(o) && L.some(w => ovl(Object.assign({}, o, { elev: 0, h: 1 }), Object.assign({}, w, { elev: 0, h: 1 }))));
+  edit(() => { for (const o of [...L, ...tops]) o.elev = Math.max(0, o.elev - mm); });
+  toast(t('{n} units lowered by {v} cm.', { n: L.length, v: Math.round(mm / 10) }));
+}
+
+// ---------- the cut list: the parts that meet a cut-out carry it (size and place) and get a small drawing in the manufacturing page
+{ const base = buildItem; buildItem = function (it, S, label, look) {
+  const r = base.apply(this, arguments);
+  try { if (!isNotched(it) || !r || !r.parts) return r; const nb = notchBoxes(App.doc, it); if (!nb.length) return r;
+    const lay = cabLayout(it, S), t0 = lay.t || 18, W = it.w, D = it.d, H = it.h, kick = lay.kick || 0, out = [];
+    for (const p of r.parts) {
+      const nm = p.name; let cuts = [];
+      for (const b of nb) {
+        if (/^Side/.test(nm)) { // the two sides: left u<t, right u>W-t
+          const L = b.u0 <= t0 + 1, R = b.u1 >= W - t0 - 1; if (!L && !R) continue;
+          cuts.push({ a: b.v1 - b.v0, b: b.z1 - b.z0, at: (b.v0 < 5 ? t('back') : t('front')) + ' · ' + (b.z1 >= H - 5 ? t('top') : b.z0 <= kick + t0 + 5 ? t('bottom') : t('middle')), side: L && R ? 2 : 1, L, R });
+        } else if (/^Bottom/.test(nm)) { if (b.z0 > kick + t0 + 2) continue; cuts.push({ a: b.u1 - b.u0, b: b.v1 - b.v0, at: (b.u0 < 5 ? t('left') : b.u1 > W - 5 ? t('right') : t('middle')) + ' · ' + (b.v0 < 5 ? t('back') : t('front')) }); }
+        else if (/^Top/.test(nm)) { if (b.z1 < H - t0 - 2) continue; cuts.push({ a: b.u1 - b.u0, b: b.v1 - b.v0, at: (b.u0 < 5 ? t('left') : b.u1 > W - 5 ? t('right') : t('middle')) + ' · ' + (b.v0 < 5 ? t('back') : t('front')) }); }
+        else if (/Back panel/.test(nm)) { if (b.v0 > 25) continue; cuts.push({ a: b.u1 - b.u0, b: b.z1 - b.z0, at: (b.u0 < 5 ? t('left') : b.u1 > W - 5 ? t('right') : t('middle')) + ' · ' + (b.z1 >= H - 5 ? t('top') : b.z0 < 5 ? t('bottom') : t('middle')) }); }
+        else if (/Shelf|Fixed shelf|Divider/.test(nm)) { if (b.z1 - b.z0 < 50) continue; cuts.push({ a: b.u1 - b.u0, b: b.v1 - b.v0, at: (b.u0 < 5 ? t('left') : b.u1 > W - 5 ? t('right') : t('middle')) + ' · ' + (b.v0 < 5 ? t('back') : t('front')) }); }
+      }
+      if (!cuts.length) { out.push(p); continue; }
+      const c = cuts[0];
+      if (/^Side/.test(nm) && p.qty >= 2 && c.side === 1) { out.push(Object.assign({}, p, { qty: p.qty - 1 })); out.push(Object.assign({}, p, { qty: 1, name: nm + ' (' + t('cut-out') + ')', notch: c })); }
+      else out.push(Object.assign({}, p, { name: nm + ' (' + t('cut-out') + ')', notch: c }));
+    }
+    r.parts = out;
+  } catch (e) { console.warn(e); }
+  return r;
+}; }
+addAR({ back: 'ورا', front: 'قدام', top: 'فوق', bottom: 'تحت', middle: 'النص', left: 'شمال', right: 'يمين' });
+function notchSvg(p) {
+  const L = p.L, W = p.W, n = p.notch, sc = Math.min(150 / L, 90 / W), w = L * sc, hh = W * sc, a = Math.min(n.a, L) * sc, b = Math.min(n.b, W) * sc;
+  const right = /right|يمين|front|قدام/.test(n.at) && !/left|شمال/.test(n.at), top = /top|فوق|back|ورا/.test(n.at);
+  const x = right ? w - a : 0, y = top ? 0 : hh - b, pts = [];
+  return `<svg width="${w + 70}" height="${hh + 40}" viewBox="-30 -18 ${w + 70} ${hh + 40}"><rect x="0" y="0" width="${w}" height="${hh}" fill="#f4efe6" stroke="#6b6457"/>
+    <rect x="${x}" y="${y}" width="${a}" height="${b}" fill="#fff" stroke="#c2410c" stroke-dasharray="4 2"/>
+    <text x="${w / 2}" y="-6" font-size="10" text-anchor="middle" fill="#333">${fmtLen(L)}</text><text x="-6" y="${hh / 2}" font-size="10" text-anchor="end" fill="#333">${fmtLen(W)}</text>
+    <text x="${x + a / 2}" y="${y + b / 2 + 3}" font-size="9" text-anchor="middle" fill="#c2410c">${fmtLen(n.a)}×${fmtLen(n.b)}</text></svg>`;
+}
+{ const base = renderMfg; renderMfg = function () { const r = base.apply(this, arguments);
+  try { const v = $('#view-mfg'); if (!v || v.querySelector('.notchmfg')) return r; const P = (mfg().parts || []).filter(p => p.notch); if (!P.length) return r;
+    const edge = P.reduce((s, p) => s + (p.notch.a + p.notch.b) * (p.qty || 1), 0);
+    v.append(h('div', { class: 'sec notchmfg' }, h('h3', null, '🧱 ' + t('Parts with a cut-out')), h('p', { class: 'note' }, t('Edge band of the cut-outs') + ': ' + (edge / 1000).toFixed(2) + ' m'),
+      h('div', { class: 'notchgrid' }, P.map(p => h('div', { class: 'notchcard' }, h('b', null, (p.cab || '') + ' · ' + t(p.name.replace(/ \(.*\)$/, '')) + ' (' + t('cut-out') + ')' + (p.qty > 1 ? ' ×' + p.qty : '')),
+        h('div', { html: notchSvg(p) }), h('small', null, t('Cut-out {a} × {b} × {c} cm', { a: Math.round(p.notch.a / 10), b: Math.round(p.notch.b / 10), c: '' }).replace(/ × *سم| × *cm/, ' سم') + ' · ' + p.notch.at))))));
+  } catch (e) { console.warn(e); }
+  return r; }; }
+
+// ---------- top boxes (ceiling boxes) over the wall units
+Object.assign(DEFS, {
+  wall_top_lift:  _wl('Top box — lift-up door', 600, { h: [200, 700, 350], elev: 2170, topBox: 1, params: { doors: 1, shelves: 0, hinge: 'L', handle: true, lift: true }, zones: it => [{ kind: 'door', h: null }] }),
+  wall_top_door:  _wl('Top box — doors', 600, { h: [200, 700, 350], elev: 2170, topBox: 1, params: { doors: 'auto', shelves: 0, hinge: 'L', handle: true }, zones: it => [{ kind: 'door', h: null }] }),
+  wall_top_glass: _wl('Top box — glass door', 600, { h: [200, 700, 350], elev: 2170, topBox: 1, params: { doors: 'auto', shelves: 0, hinge: 'L', handle: true, glass: 'clear' }, zones: it => [{ kind: 'door', h: null }] }),
+  wall_top_open:  _wl('Top box — open', 600, { h: [200, 700, 350], elev: 2170, topBox: 1, params: { shelves: 0 }, zones: it => [{ kind: 'open', h: null }] }),
+});
+const TOP_IDS = ['wall_top_lift', 'wall_top_door', 'wall_top_glass', 'wall_top_open'];
+{ const i = CATALOG_GROUPS.findIndex(x => x[0] === 'Wall cabinets'), j = i >= 0 ? i : CATALOG_GROUPS.findIndex(x => x[0] === 'Wall units');
+  if (!CATALOG_GROUPS.some(x => x[0] === 'Top boxes (ceiling boxes)')) CATALOG_GROUPS.splice(j >= 0 ? j + 1 : CATALOG_GROUPS.length, 0, ['Top boxes (ceiling boxes)', TOP_IDS]); }
+{ const base = libFlat; libFlat = function () { const r = base.apply(this, arguments);
+  try { if (r.some(x => x[1] === 'Top boxes (ceiling boxes)')) return r; const k = r.map(x => x[0]).lastIndexOf('wall'); const row = ['wall', 'Top boxes (ceiling boxes)', TOP_IDS.slice()];
+    if (typeof isFreeDoc === 'function' && isFreeDoc()) return r; if (k >= 0) r.splice(k + 1, 0, row); else r.push(row); } catch (e) {}
+  return r; }; }
+// the room left above a unit: up to the ceiling, or to the beam over it
+function headroomAbove(doc, o) { let top = doc.room.height; for (const s of doc.items) if (s.def === 'beam' && ovl(Object.assign({}, o, { elev: 0, h: 1 }), Object.assign({}, s, { elev: 0, h: 1 }))) top = Math.min(top, s.elev); return top - (o.elev + o.h); }
+function topBoxOver(doc, wu, defId) {
+  const D = DEFS[defId], room = headroomAbove(doc, wu); if (room < D.h[0]) return null;
+  const it = makeItem(doc, defId); Object.assign(it, { x: wu.x, y: wu.y, rot: wu.rot, w: clamp(wu.w, D.w[0], D.w[1]), d: clamp(wu.d, D.d[0], D.d[1]), elev: wu.elev + wu.h, h: clamp(Math.floor(room), D.h[0], D.h[1]) });
+  // the back flush with the wall unit's back
+  const e = G.rot({ x: 0, y: 1 }, wu.rot), back = G.sub(wu, G.mul(e, wu.d / 2)), c = G.add(back, G.mul(e, it.d / 2)); it.x = Math.round(c.x); it.y = Math.round(c.y);
+  // not into an appliance (a chimney hood, a tall fridge…)
+  if (doc.items.some(o => o !== wu && DEFS[o.def] && (DEFS[o.def].cat === 'appliance' || isStruct(o) || (isCab(o) && o !== it)) && !(it.elev >= o.elev + o.h - 1 || o.elev >= it.elev + it.h - 1) && ovl(it, o) && !(isStruct(o) && false))) return null;
+  return it;
+}
+{ const base = addItem; addItem = function (defId) {
+  if (!DEFS[defId] || !DEFS[defId].topBox || !App.doc) return base.apply(this, arguments);
+  const doc = App.doc, s = selItem(), cands = [s, ...doc.items].filter(o => o && isCab(o) && DEFS[o.def].cat === 'wall' && !DEFS[o.def].topBox);
+  for (const wu of cands) { if (doc.items.some(o => DEFS[o.def] && DEFS[o.def].topBox && ovl(Object.assign({}, o, { elev: 0, h: 1 }), Object.assign({}, wu, { elev: 0, h: 1 })))) continue;
+    const it = topBoxOver(doc, wu, defId); if (!it) continue;
+    edit(() => doc.items.push(it)); App.sel = { kind: 'item', id: it.id }; renderAll(); return; }
+  toast(t('Put a wall unit first, then the top box over it.'));
+}; }
+// their own handle (or none), set once for all the top boxes
+{ const base = lookOf; lookOf = function (doc, it) { const r = base.apply(this, arguments);
+  try { const th = doc && doc.style && doc.style.topHandle; if (it && DEFS[it.def] && DEFS[it.def].topBox && th && th !== 'same' && !(it.look && it.look.handle && it.look.handle.style)) r.handle = Object.assign({}, r.handle, { style: th }); } catch (e) {}
+  return r; }; }
+{ const base = renderProps; renderProps = function () { const r = base.apply(this, arguments);
+  try { const it = selItem(), pr = $('#props'); if (it && DEFS[it.def] && DEFS[it.def].topBox && pr && !pr.querySelector('.topsec')) { const doc = App.doc;
+      const shapes = [['same', 'Same as the other units'], ['none', 'No handle'], ...((typeof HANDLE_SHAPES !== 'undefined' ? HANDLE_SHAPES : []).map(x => Array.isArray(x) ? [x[0], x[1]] : [x.id || x.k, x.name || x.label]).filter(x => x[0] && x[0] !== 'none' && x[0] !== 'photo')), ['edge', 'Edge profile'], ['recess', 'Recessed handle (gola)']];
+      const sel = h('select', null, shapes.map(([k, l]) => h('option', { value: k, selected: ((doc.style && doc.style.topHandle) || 'same') === k || null }, t(l))));
+      sel.addEventListener('change', () => edit(() => { doc.style = doc.style || {}; doc.style.topHandle = sel.value; }));
+      pr.querySelector('.sheethead, .ph')?.after(h('div', { class: 'sec topsec' }, h('div', { class: 'ph' }, '⬆ ' + t('Top boxes (ceiling boxes)')), h('label', { class: 'field' }, h('span', null, t('Handle of the top boxes')), sel),
+        h('button', { class: 'small', onclick: () => { const room = headroomAbove(doc, Object.assign({}, it, { h: 0 })); edit(() => { it.h = clamp(Math.floor(room), DEFS[it.def].h[0], DEFS[it.def].h[1]); }); } }, '⤒ ' + t('Up to the ceiling')))); } } catch (e) { console.warn(e); }
+  return r; }; }
+// the quick setup: "top boxes over all the wall units"
+{ const base = renderFlow; renderFlow = function () { const r = base.apply(this, arguments);
+  try { const box = document.querySelector('#flow .autofill'); const w = FLOW.w; if (box && w && w.auto && w.auto.on && !box.querySelector('.aftop')) { const c = h('input', { type: 'checkbox', checked: w.auto.topBoxes || null }); c.addEventListener('change', () => { w.auto.topBoxes = c.checked; });
+      box.append(h('label', { class: 'chk aftop' }, c, h('span', null, '⬆ ' + t('Top boxes over all the wall units')))); } } catch (e) {}
+  return r; }; }
+{ const base = createFromWizard; createFromWizard = function (w) { const r = base.apply(this, arguments);
+  try { if (w && w.auto && w.auto.topBoxes && App.doc) { const doc = App.doc; for (const wu of doc.items.filter(o => isCab(o) && DEFS[o.def].cat === 'wall' && !DEFS[o.def].topBox && !cornerOf(o)).slice()) { const it = topBoxOver(doc, wu, 'wall_top_lift'); if (it) doc.items.push(it); } } } catch (e) { console.warn(e); }
+  try { kfExtractorApply(w); } catch (e) { console.warn(e); }
+  return r; }; }
+
+// ---------- the extractor (a hood, or a round / square wall fan in the window) has to be chosen in the quick setup
+const kfHoodChoices = () => [...(KF_APPDEF.hood || []), 'vent_round', 'vent_square'].filter((id, i, a) => DEFS[id] && a.indexOf(id) === i);
+const kfHoodOf = w => (w && w.form && w.form.appDef && w.form.appDef.hood) || (w && w.hoodDef) || null;
+const kfNeedsHood = w => !!w && ((w.useForm && w.form && w.form.app && w.form.app.hood && w.form.app.hood.inc) || (w.auto && w.auto.on && w.auto.hood !== false && w.auto.cooker !== false));
+function fanDialog(shape, done) {
+  let pos = 'tl'; const sz = h('input', { type: 'number', value: shape === 'vent_round' ? 300 : 300, min: 150, max: 600, step: 10 });
+  const seg = h('div', { class: 'seg fin' }); const drawSeg = () => { seg.textContent = ''; for (const [k, l] of [['tl', 'Top left'], ['tr', 'Top right'], ['bl', 'Bottom left'], ['br', 'Bottom right']]) seg.append(h('button', { type: 'button', class: pos === k ? 'on' : '', onclick: () => { pos = k; drawSeg(); } }, t(l))); }; drawSeg();
+  const ov = h('div', { class: 'modal' }, h('div', { class: 'mbox' }, h('h3', null, '🌀 ' + t('The fan goes in the window')), h('p', null, t('Where in the window?')), seg, h('label', { class: 'field' }, h('span', null, t('Fan size') + ' (mm)'), sz),
+    h('div', { class: 'mbtns' }, h('button', { class: 'primary', onclick: () => { ov.remove(); done({ pos, size: clamp(+sz.value || 300, 150, 600) }); } }, t('OK')))));
+  document.body.append(ov);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('#flow .fnav .primary'); if (!b || FLOW.step !== 'style' || FLOW.mode === 'free') return;
+  const w = FLOW.w; if (typeof kfNeedsSink === 'function' && kfNeedsSink(w) && !kfSinkOf(w)) return;   // the sink is asked first
+  if (!kfNeedsHood(w) || kfHoodOf(w)) return;
+  e.preventDefault(); e.stopImmediatePropagation(); toast(t('Choose the extractor first: it is required.'));
+  libPicker('🌀 ' + t('Choose the extractor'), kfHoodChoices(), null, id => {
+    const go = () => { if (w.form) { w.form.appDef = w.form.appDef || {}; w.form.appDef.hood = id; } w.hoodDef = id; setTimeout(() => { const nb = document.querySelector('#flow .fnav .primary'); (nb && nb.isConnected ? nb : b).click(); }, 60); };
+    if (/^vent_/.test(id)) fanDialog(id, f => { w.fan = Object.assign({ shape: id === 'vent_round' ? 'round' : 'square' }, f); go(); }); else { w.fan = null; go(); }
+  });
+}, true);
+function kfExtractorApply(w) {
+  const doc = App.doc, id = kfHoodOf(w); if (!doc || !id) return;
+  if (/^vent_/.test(id)) {
+    // a fan instead of a hood: the hood of the layout goes, the fan goes in the window nearest the cooker
+    doc.items = doc.items.filter(o => !/^app_hood/.test(o.def) && o.def !== id);
+    const ck = doc.items.find(o => /cooker|hob/.test(o.def)), walls = wallsOf(doc);
+    const wins = doc.openings.filter(o => o.kind === 'window' && !o.pass).map(o => { const wl = walls.find(x => x.id === o.wall); const c = wl ? G.add(wl.a, G.mul(wl.e, o.offset + o.width / 2)) : { x: 0, y: 0 }; return { o, d: ck ? G.dist(c, ck) : 0 }; }).sort((a, b) => a.d - b.d);
+    if (wins.length) { wins[0].o.fan = Object.assign({}, w.fan || { shape: id === 'vent_round' ? 'round' : 'square', pos: 'tl', size: 300 }); }
+    else { try { kfPlaceDef(doc, id); } catch (e) {} toast(t('There is no window: the fan was put on the wall near the cooker.')); }
+  } else if (!(w.useForm && w.form)) { try { kfModelSwap(doc, 'hood', id); } catch (e) {} }
+}
 
 </script>
 </body>
