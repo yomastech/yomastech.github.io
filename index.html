@@ -22836,15 +22836,18 @@ const PERM_RPC = { off: false };
       const cid = CLOUD.ctx.cid, m = (o && o.method) || 'GET';
       if (m === 'GET' && path.startsWith('company_data?select=k,v,deleted,updated_at&company_id=eq.' + cid)) {
         const q = new URLSearchParams(path.split('?')[1]), g = q.get('updated_at'), since = g && g.startsWith('gt.') ? g.slice(3) : null;
-        try { return await real.call(this, 'rpc/kds_pull', { method: 'POST', body: { c: cid, since } }); } catch (e) { if (!permNoRpc(e)) throw e; PERM_RPC.off = true; }
+        try { return await permTimed(real.call(this, 'rpc/kds_pull', { method: 'POST', body: { c: cid, since } })); } catch (e) { if (!permNoRpc(e)) throw e; PERM_RPC.off = true; }
       } else if (m === 'POST' && path.startsWith('company_data?on_conflict=') && o && o.body) {
-        const rows = [].concat(o.body).filter(r => r.company_id === cid).map(r => ({ k: r.k, v: r.v, deleted: !!r.deleted }));
-        if (rows.length === [].concat(o.body).length) { try { await real.call(this, 'rpc/kds_push', { method: 'POST', body: { c: cid, rows } }); return null; } catch (e) { if (!permNoRpc(e)) throw e; PERM_RPC.off = true; } }
+        const all = [].concat(o.body), vis = new Set((LS.get('kds.index', []) || []).map(x => x.id)); if (App.doc && App.doc.id) vis.add(App.doc.id);
+        // a project that is not his is never sent (the server would not take it anyway)
+        const rows = all.filter(r => r.company_id === cid && !(/^kds\.p\./.test(r.k) && !vis.has(r.k.slice(6)))).map(r => ({ k: r.k, v: r.v, deleted: !!r.deleted }));
+        if (all.every(r => r.company_id === cid)) { if (!rows.length) return null; try { await permTimed(real.call(this, 'rpc/kds_push', { method: 'POST', body: { c: cid, rows } })); return null; } catch (e) { if (!permNoRpc(e)) throw e; PERM_RPC.off = true; } }
       }
     }
   } catch (e) { throw e; }
   return real.apply(this, arguments);
 }; }
+function permTimed(pr) { return Promise.race([pr, new Promise((_, no) => setTimeout(() => no(new Error(t('The server did not answer in time.'))), 45000))]); }
 function permNoRpc(e) { return /kds_pull|kds_push|Could not find the function|PGRST202|404/i.test(String(e && e.message || e)); }
 // when his rules change, what this device kept from before is cleared and fetched again (so nothing hidden stays here)
 const permSigKey = () => 'kds.cloud.permsig.' + (CLOUD.ctx ? CLOUD.ctx.cid : '');
@@ -22928,16 +22931,25 @@ addAR({ 'Only chosen projects': 'مشاريع مختارة', 'Done': 'تمام' 
   return r; }; }
 
 // ---------- the start screen shows the projects as soon as they arrive from the server (it may open before the first sync ends)
-addAR({ 'Fetching your projects from the server…': 'بيجيب مشاريعك من السيرفر…', 'Could not fetch the projects from the server:': 'مقدرش يجيب المشاريع من السيرفر:' });
+addAR({ 'Fetch again': 'هات من السيرفر تاني', 'The server did not answer in time.': 'السيرفر مردّش في الوقت.', 'Fetching your projects from the server…': 'بيجيب مشاريعك من السيرفر…', 'Could not fetch the projects from the server:': 'مقدرش يجيب المشاريع من السيرفر:' });
 function flowRefreshProjects() { try { if (document.querySelector('#flow') && FLOW.step === 'choose') renderFlow(); } catch (e) {} }
 { const base = syncRefreshUI; syncRefreshUI = function () { const r = base.apply(this, arguments); flowRefreshProjects(); return r; }; }
 { const base = syncNow; syncNow = async function () { const r = await base.apply(this, arguments); flowRefreshProjects(); return r; }; }
 { const base = renderFlow; renderFlow = function () { const r = base.apply(this, arguments);
-  try { if (FLOW.step === 'choose' && CLOUD.on && CLOUD.ctx && !(LS.get('kds.index', []) || []).length && (!SYNC.last || SYNC.state === 'err')) { const at = document.querySelector('#fopen'); if (at && !at.querySelector('.fetching')) at.prepend(h('p', { class: 'note fetching' + (SYNC.state === 'err' ? ' bad' : '') }, SYNC.state === 'err' ? '⚠ ' + t('Could not fetch the projects from the server:') + ' ' + (SYNC.err || '') : '⟳ ' + t('Fetching your projects from the server…'))); } } catch (e) {}
+  try { if (FLOW.step === 'choose' && CLOUD.on && CLOUD.ctx && !(LS.get('kds.index', []) || []).length && (!SYNC.last || SYNC.state === 'err')) { const at = document.querySelector('#fopen'); if (at && !at.querySelector('.fetching')) at.prepend(h('p', { class: 'note fetching' + (SYNC.state === 'err' ? ' bad' : '') }, SYNC.state === 'err' ? '⚠ ' + t('Could not fetch the projects from the server:') + ' ' + (SYNC.err || '') : '⟳ ' + t('Fetching your projects from the server…'),
+      ' ', h('button', { type: 'button', class: 'small', onclick: permRefetch }, '🔄 ' + t('Fetch again')))); } }
+  catch (e) {}
   return r; }; }
+// fetch again from the start: this device's copy is cleared (an employee has nothing here that is not on the server) and everything allowed comes down
+async function permRefetch() {
+  try { const at = document.querySelector('#fopen .fetching'); if (at) at.textContent = '⟳ ' + t('Fetching your projects from the server…');
+    SYNC.q.clear(); syncSaveQ(); SYNC.busy = false; permPurge(); SYNC.state = 'pull'; SYNC.err = '';
+    try { await syncPull(true); SYNC.state = 'ok'; } catch (e) { SYNC.state = 'err'; SYNC.err = String(e.message || e); }
+    syncBadge(); renderFlow(); } catch (e) { toast(String(e.message || e)); }
+}
 // his rules changed: clear this device's copy BEFORE the first fetch, so the first fetch is a full one (nothing waiting to be sent)
 { const base = cloudOpen; cloudOpen = function () {
-  try { permLoad(); if (syncOn() && permNeedsPurge()) { let q = []; try { q = JSON.parse(localStorage.getItem(syncQKey()) || '[]'); } catch (e) {} if (!q.length) permPurge(); } } catch (e) { console.warn(e); }
+  try { permLoad(); if (syncOn() && permNeedsPurge()) { try { localStorage.removeItem(syncQKey()); } catch (e) {} permPurge(); } } catch (e) { console.warn(e); }
   return base.apply(this, arguments);
 }; }
 
