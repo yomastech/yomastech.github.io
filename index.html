@@ -24568,12 +24568,13 @@ addAR({ 'Test: only you see it (in any company you enter)': 'تجربة: إنت 
 addAR({
   'The kitchen is built': 'المطبخ بيتبني', 'Kitchen build-up video': 'فيديو المطبخ وهو بيتبني',
   'The room stays as it is (walls, floor, tiles). Then the rug, the ceiling lights, the base units one by one, the worktop, the appliances, the wall units and the rest come in, and at the end the lights come on.':
-    'الأوضة بتفضل ثابتة (الحيطان والأرضية والسيراميك). بعدين السجادة، وإضاءات السقف، والوحدات السفلي واحدة واحدة، والرخامة، والأجهزة، والعلوي، والباقي، وفي الآخر النور بيولّع.',
+    'الأوضة بتفضل ثابتة (الحيطان والأرضية والسيراميك). بعدين السجادة، وإضاءات السقف، والوحدات السفلي واحدة واحدة، والرخامة، والأجهزة، والعلوي، والباقي، وفي الآخر النور بيولّع والكاميرا بتلف لفة كاملة حوالين المطبخ.',
   'The camera starts from the 3D view you have now, then turns slowly.': 'الكاميرا بتبدأ من زاوية الـ 3D اللي إنت واقف عليها دلوقتي، وبعدين بتلف بالراحة.',
   'Speed': 'السرعة', 'Fast (8 s, reels)': 'سريع (8 ث، ريلز)', 'Normal (15 s)': 'عادي (15 ث)', 'Slow (22 s)': 'بطيء (22 ث)',
   'Shape': 'المقاس', 'Wide 16:9': 'عرضي 16:9', 'Tall 9:16 (phone)': 'طولي 9:16 (موبايل)', 'Square 1:1': 'مربع 1:1', 'Quality': 'الجودة',
   'Making the video… {p}%': 'بيعمل الفيديو… {p}%', 'Keep this tab open until it finishes.': 'سيب التاب ده مفتوح لحد ما يخلص.',
   'The video is ready: it is in your downloads.': 'الفيديو جاهز: موجود في التنزيلات.', 'This browser cannot make the video. Use Chrome or Edge.': 'المتصفح ده مش بيعرف يعمل الفيديو. استخدم كروم أو إيدج.',
+  'The last turn around the kitchen': 'اللفة الأخيرة حوالين المطبخ', 'No turn': 'من غير لفة', '{n} s for the full turn': '{n} ثانية للفة الكاملة', 'fast': 'سريعة', 'slow': 'بطيئة',
   'Turn the 3D view the way you want it to start, then make the video.': 'لف الـ 3D على الزاوية اللي عايز الفيديو يبدأ منها، وبعدين اعمل الفيديو.',
 });
 const BUILD = { on: false, light: 1, stop: false };
@@ -24664,7 +24665,7 @@ function buildStage(o, on) {   // the 3D view takes the shape of the video (cent
 async function buildVideo(o, record) {
   const doc = App.doc; if (!doc || BUILD.on) return;
   if (record && !(window.VideoEncoder && window.VideoFrame)) { toast(t('This browser cannot make the video. Use Chrome or Edge.')); return; }
-  const sec = +o.sec || 15, fps = 30, N = Math.round(sec * fps), [W, H] = buildFrameSize(o);
+  const sec = +o.sec || 15, spin = o.spin === 0 ? 0 : clamp(+o.spin || 8, 3, 30), total = sec + spin + (spin ? 0.6 : 0), fps = 30, N = Math.round(total * fps), [W, H] = buildFrameSize(o);
   if (App.mode === '2d' || App.mode === 'split') { App.mode = '3d'; renderAll(); }
   if (E3.tour) try { endTour(); } catch (e) {}
   const keep = new Map(); for (const it of doc.items) keep.set(it, { elev: it.elev || 0, hidden: !!it.hidden, worktop: it.worktop });
@@ -24681,8 +24682,9 @@ async function buildVideo(o, record) {
     h('button', { class: 'small', onclick: () => { BUILD.stop = true; } }, '■ ' + t('Stop')));
   document.body.append(ui);
   let lastKey = '';
-  const camAt = tt => { const x = clamp(tt / sec, 0, 1), fin = clamp((tt - P.lightAt[0]) / Math.max(.1, sec - P.lightAt[0]), 0, 1);
-    Object.assign(Cam, { yaw: cam0.yaw + 0.22 * Math.min(1, x / 0.8) + 0.42 * easeIO(fin), dist: cam0.dist * fit * (1 - 0.07 * easeIO(x)), pitch: cam0.pitch - 0.04 * easeIO(fin) }); };
+  // while it is built the camera drifts a little; then (when the lights are on) one full turn around the kitchen, at the speed chosen
+  const camAt = tt => { const x = clamp(tt / sec, 0, 1), u = spin ? clamp((tt - sec) / spin, 0, 1) : 0, dolly = 1 - 0.07 * easeIO(x);
+    Object.assign(Cam, { yaw: cam0.yaw + 0.22 * Math.min(1, x / 0.8) + Math.PI * 2 * easeIO(u), dist: cam0.dist * fit * dolly * (1 + 0.04 * Math.sin(Math.PI * u)), pitch: cam0.pitch - 0.05 * Math.sin(Math.PI * u) }); };
   const frame = tt => { const key = buildApply(P, tt, keep) + '|' + Math.round(Cam.yaw * 18); camAt(tt); const k2 = key + Math.round(Cam.yaw * 18); if (k2 !== lastKey) { VID.mesh = null; lastKey = k2; } draw3D(); };
   let enc = null, samples = [], desc = null, RC = null, rg = null, failed = null;
   try {
@@ -24712,7 +24714,7 @@ async function buildVideo(o, record) {
       if (failed) throw failed;
     } else {
       const t0 = performance.now();
-      await new Promise(res => { const step = now => { const tt = (now - t0) / 1000; frame(Math.min(tt, sec)); if (tt < sec && !BUILD.stop) requestAnimationFrame(step); else res(); }; requestAnimationFrame(step); });
+      await new Promise(res => { const step = now => { const tt = (now - t0) / 1000; frame(Math.min(tt, total)); if (tt < total && !BUILD.stop) requestAnimationFrame(step); else res(); }; requestAnimationFrame(step); });
     }
   } catch (e) { console.warn(e); toast(t('This browser cannot make the video. Use Chrome or Edge.') + ' (' + (e.message || e) + ')'); }
   finally {
@@ -24723,7 +24725,7 @@ async function buildVideo(o, record) {
   }
 }
 function buildDialog() {
-  const o = App.doc.view.build = Object.assign({ sec: 15, shape: 'wide', q: 'hd' }, App.doc.view.build || {});
+  const o = App.doc.view.build = Object.assign({ sec: 15, shape: 'wide', q: 'hd', spin: 8 }, App.doc.view.build || {});
   const close = () => ov.remove();
   const seg = (k, opts) => h('div', { class: 'seg fin' }, opts.map(([v, l]) => h('button', { type: 'button', class: String(o[k]) === String(v) ? 'on' : '', onclick: e => { o[k] = v; [...e.target.parentNode.children].forEach(b => b.classList.toggle('on', b === e.target)); } }, t(l))));
   const ov = h('div', { class: 'modal', onclick: e => { if (e.target === ov) close(); } }, h('div', { class: 'mbox vidbox' },
@@ -24732,6 +24734,9 @@ function buildDialog() {
     h('p', { class: 'note tight' }, '🎥 ' + t('The camera starts from the 3D view you have now, then turns slowly.')),
     h('div', { class: 'subh' }, t('Speed')), seg('sec', [[8, 'Fast (8 s, reels)'], [15, 'Normal (15 s)'], [22, 'Slow (22 s)']]),
     h('div', { class: 'subh' }, t('Shape')), seg('shape', [['wide', 'Wide 16:9'], ['tall', 'Tall 9:16 (phone)'], ['sq', 'Square 1:1']]),
+    h('div', { class: 'subh' }, t('The last turn around the kitchen')), (() => { const lbl = h('b', null, ''), inp = h('input', { type: 'range', min: 0, max: 20, step: 1, value: o.spin === 0 ? 0 : (o.spin || 8) });
+      const show = () => { const v = +inp.value; o.spin = v === 0 ? 0 : Math.max(3, v); lbl.textContent = v === 0 ? t('No turn') : t('{n} s for the full turn', { n: Math.max(3, v) }) + (v <= 5 ? ' · ' + t('fast') : v >= 12 ? ' · ' + t('slow') : ''); };
+      inp.addEventListener('input', show); show(); return h('div', { class: 'vidrow' }, h('span', null, '🔄'), inp, lbl); })(),
     h('div', { class: 'subh' }, t('Quality')), seg('q', [['sd', '720p'], ['hd', '1080p']]),
     h('div', { class: 'mbtns' }, h('button', { onclick: () => { close(); buildVideo(o, false); } }, '▶ ' + t('Preview')), h('button', { class: 'primary', onclick: () => { close(); buildVideo(o, true); } }, '⏺ ' + t('Make the video')))));
   document.body.append(ov);
