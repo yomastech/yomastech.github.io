@@ -988,7 +988,7 @@ tr.late td{color:#b91c1c}
 #top #mmore{display:none !important}
 @media (max-width:760px){
   header#top{display:flex !important;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 8px !important;height:auto !important}
-  header#top > *:not(.brand):not(.pname):not(.tabs):not(#hdrtools):not(#mmore){display:none !important}
+  header#top > *:not(.brand):not(.pname):not(.tabs):not(#hdrtools):not(#mmore):not(.gsearch){display:none !important}
   header#top .brand{order:1}header#top .brand img{max-height:26px}
   header#top .pname{order:2;flex:1;min-width:0;width:auto !important}
   #hdrtools{order:3;display:flex !important;margin:0 !important}#hdrtools > *:not(.seg){display:none !important}
@@ -1464,6 +1464,62 @@ body.bvrec #pane3d>*:not(#g3d):not(#c3d){display:none!important}
 .bvui{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:9600;display:flex;gap:12px;align-items:center;background:#111827;color:#fff;border-radius:12px;padding:10px 16px;box-shadow:0 8px 30px rgba(0,0,0,.4)}
 .bvui small{color:#cbd5e1}.bvui button{background:#c92a2a;color:#fff;border:0}
 .bvpick{display:flex;flex-direction:column;gap:6px;align-items:flex-start;padding:10px 12px;margin:6px 0 10px;border:1px dashed var(--accent);border-radius:10px;background:var(--accent2)}
+
+/* view only, and the greeting */
+#hellouser{color:#e2e8f0;font-weight:600;font-size:14px;white-space:nowrap;margin-inline:8px}
+body.pm-viewonly #props input,body.pm-viewonly #props select,body.pm-viewonly #props textarea,body.pm-viewonly #props button:not(.sheetx):not(.small.ghost){pointer-events:none;opacity:.55}
+body.pm-viewonly #props .sec .ph,body.pm-viewonly #props details>summary{pointer-events:auto;opacity:1}
+body.pm-viewonly #catalog>*:not(.ph):not(.sheethead),body.pm-viewonly #catalog .libopen{pointer-events:none;opacity:.45;filter:grayscale(.6)}
+#vobanner{position:fixed;bottom:44px;left:50%;transform:translateX(-50%);z-index:80;background:#1e293b;color:#fff;border-radius:999px;padding:6px 16px;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.25);pointer-events:none}
+.libcard{min-width:0}.libcard b,.libcard small{max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:break-word}
+
+/* colour picker tiles: the same look inside and outside the quick setup; three in a row on the phone */
+.cpgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;padding:10px 12px 14px;align-content:start;overflow:auto}
+.cptile{position:relative;display:flex;flex-direction:column;gap:3px;padding:6px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;text-align:start;min-width:0}
+.cptile.on{outline:3px solid #0f766e}
+.cptile i{display:block;width:100%;aspect-ratio:2/1;max-height:190px;border-radius:7px;border:1px solid #0002;font-style:normal;text-align:center;line-height:3;background-size:cover;background-position:center}
+.cptile b{font-size:13px;overflow-wrap:anywhere}.cptile small{font-size:11.5px;color:var(--mute,#666);overflow-wrap:anywhere}
+@media (max-width:700px){.cpgrid,#flow .cpgrid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important;padding:8px!important}
+  .cptile,#flow .cptile{padding:4px}.cptile i,#flow .cptile i{aspect-ratio:1/1}.cptile b,#flow .cptile b{font-size:11px}.cptile small,#flow .cptile small{font-size:10px}}
+/* the kitchen picture: small, at the side */
+.kprev,#flow .kprev{width:min(320px,58%);margin-inline-start:auto!important;margin-inline-end:0!important}
+.kprev svg,#flow .kprev svg{max-height:150px!important;width:100%;height:auto}
+.kprev .kpcap,#flow .kprev .kpcap{gap:6px 12px;font-size:12px}
+/* long words never leave their box */
+.kf2tbtn,.kf2tbtn span,.kf2tbtn small{white-space:normal;min-width:0;overflow-wrap:anywhere}
+@media (max-width:700px){#flow .fbox,#flow .fbox *,.modal .mbox *,.kfpbody *{overflow-wrap:anywhere}#flow .fbox p,#flow .fbox small,.modal .mbox small,.modal .mbox p{white-space:normal}}
+
+/* the filter chips of the kitchen picture sit above it (the picture is small now) */
+.kchips.onprev,#flow .kchips.onprev{position:static!important;display:flex;flex-wrap:wrap;gap:4px;margin:0 0 6px;justify-content:flex-start}
+.kprev .kchips.onprev .chip{padding:3px 9px;font-size:12px}
+/* the phone: the price bar steps aside while a unit is selected (its door box shows) */
+@media (max-width:820px){body.u3sel #calcp{display:none!important}}
+#dim3d{z-index:7}
+/* the full screen button in the dark headers */
+.fhead .fsbtn,#top .fsbtn{background:rgba(255,255,255,.06)!important;color:#fff!important;border:1px solid rgba(255,255,255,.3)!important}
+
+.afrow.afform{background:#f1f5f4;border-radius:8px}.afrow.afform label.chk{opacity:.6}.afrow .afdim{opacity:.4;pointer-events:none}
+.afrow .afnote{color:#0b5e57;font-weight:600;font-size:12px}
+
+/* tutorial + global search */
+.tourov{position:fixed;inset:0;z-index:9000;pointer-events:none}
+.tourhole{position:fixed;border-radius:10px;box-shadow:0 0 0 9999px rgba(10,14,20,.62);outline:3px solid #2dd4bf;transition:all .25s;pointer-events:none}
+.tourbub{position:fixed;pointer-events:auto;background:#fff;color:#1f2937;border-radius:12px;padding:12px 14px;box-shadow:0 12px 40px rgba(0,0,0,.35);transition:left .25s,top .25s}
+.tourbub h4{margin:4px 0 6px;font-size:15px}.tourbub p{margin:0 0 10px;font-size:13px;line-height:1.6;overflow-wrap:anywhere}.tourbub small{color:#0f766e;font-weight:600}
+.tourbtns{display:flex;gap:6px;align-items:center}.tourbtns .grow{flex:1}
+.tourlist{display:flex;flex-direction:column;gap:8px;margin-top:8px}.tourlist button{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;text-align:start}.tourlist small{color:#6b7280}
+.tourask{position:fixed;bottom:16px;inset-inline-start:50%;transform:translateX(-50%);z-index:8000;background:#20262d;color:#fff;padding:10px 14px;border-radius:12px;display:flex;gap:8px;align-items:center;box-shadow:0 8px 30px rgba(0,0,0,.3);max-width:calc(100vw - 24px);flex-wrap:wrap}
+[dir=rtl] .tourask{transform:translateX(50%)}
+#top .tourbtn,#flow .tourbtn{background:#0f766e;color:#fff;border-color:#0f766e}
+.gsearch{position:relative;flex:0 1 240px;min-width:150px}
+.gsearch input{width:100%;box-sizing:border-box;padding:5px 10px;border-radius:8px;border:1px solid #3b4650;background:#2b333c;color:#fff;font-size:13px}
+.gsearch input::placeholder{color:#a8b3bd}
+.gslist{position:absolute;top:calc(100% + 4px);inset-inline-start:0;width:min(380px,calc(100vw - 20px));max-height:min(60vh,460px);overflow:auto;background:#fff;color:#1f2937;border-radius:10px;box-shadow:0 12px 36px rgba(0,0,0,.3);z-index:8500;padding:4px}
+.gslist .gsg{font-size:11px;font-weight:700;color:#0f766e;padding:6px 8px 2px;text-transform:uppercase}
+.gslist .gsi{display:flex;justify-content:space-between;gap:8px;width:100%;border:0;background:none;padding:6px 8px;border-radius:6px;text-align:start;cursor:pointer;color:inherit}
+.gslist .gsi b{font-weight:500;overflow-wrap:anywhere;min-width:0;flex:1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.gslist .gsi small{color:#6b7280;white-space:nowrap}
+.gslist .gsi.on,.gslist .gsi:hover{background:#ccfbf1}
+@media (max-width:760px){#top .gsearch{order:3;flex:0 0 38px;min-width:38px}#top .gsearch input{padding:5px 0;text-align:center;font-size:16px;color:transparent}#top .gsearch input::placeholder{color:#fff}#top .gsearch:focus-within{position:absolute;inset-inline:8px;top:6px;z-index:8600;flex:none}#top .gsearch:focus-within input{text-align:start;padding:7px 10px;color:#fff}#top .gsearch:focus-within input::placeholder{color:#a8b3bd}#top{position:relative}.gslist{width:100%}}
 </style>
 </head>
 <body>
@@ -10744,6 +10800,7 @@ function pipeProps(pipe) {
     h('div', { class: 'brow' }, h('button', { class: 'small', onclick: () => edit(() => { pipe.auto = true; routePipe(App.doc, pipe); }) }, '↻ ' + t('Re-route automatically')), h('span', { class: 'note tight' }, pipe.auto ? t('Automatic: follows the meter and the cooker') : t('Shaped by hand: only the start follows the meter'))),
     selField('Diameter', String(pipe.dia || 15), [['12', '12 mm (3/8")'], ['15', '15 mm (1/2")'], ['22', '22 mm (3/4")'], ['28', '28 mm (1")']], v => edit(() => { pipe.dia = +v; })),
     h('div', { class: 'subh' }, t('Colour')), swatchBtns([['#e0b100', 'Gas yellow', '#e0b100'], ['#b87333', 'Copper', '#b87333'], ['#c5c9cd', 'Steel', '#c5c9cd'], ['#1d1f22', 'Black', '#1d1f22']], pipe.color || '#e0b100', v => edit(() => { pipe.color = v; })),
+    (() => { const c = h('input', { type: 'color', value: pipe.color || '#e0b100', title: t('Any colour') }); c.addEventListener('change', () => edit(() => { pipe.color = c.value; })); return h('label', { class: 'brow' }, c, h('span', { class: 'note tight' }, t('Any colour'))); })(),
     h('div', { class: 'subh' }, t('Points')), ...rows,
     h('div', { class: 'brow' }, h('button', { class: 'small', onclick: () => edit(() => { pipe.auto = false; const a = pts[pts.length - 2], b = pts[pts.length - 1]; pts.splice(pts.length - 1, 0, { x: r1((a.x + b.x) / 2), y: r1((a.y + b.y) / 2), z: r1(Math.max(a.z, b.z)) }); }) }, '＋ ' + t('Add a bend')),
       h('button', { class: 'small danger', onclick: () => deleteSelection() }, t('Delete pipe'))),
@@ -11002,6 +11059,8 @@ function foldProps() {
     ph.addEventListener('click', e => { if (e.target.closest('button,input,select,a,label')) return; tog(); });
     ph.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tog(); } });
   });
+  // one section only (the gas pipe…): it stays open
+  if (secs.length === 1) { secs[0].classList.remove('closed'); const ph = [...secs[0].children].find(c => c.classList.contains('ph')); if (ph) ph.setAttribute('aria-expanded', 'true'); }
   const bar = p.querySelector('.pminbar');
   if (bar && secs.length && !bar.querySelector('.foldall')) {
     const all = open => { const s = psecState(); for (const sec of secs) { const ph = [...sec.children].find(c => c.classList.contains('ph')), key = ph.textContent.trim().slice(0, 60); sec.classList.toggle('closed', !open); ph.setAttribute('aria-expanded', open ? 'true' : 'false'); if (open) s[key] = 1; else delete s[key]; } psecSave(s); };
@@ -14589,7 +14648,7 @@ function ubControls(it, small) {
   const kids = [];
   if (ubDoors(it)) {
     const cur = it.openAngle != null ? it.openAngle : null;
-    const rng = h('input', { type: 'range', min: 0, max: 110, step: 5, value: cur ?? 0 }), lab = h('b', null, (cur ?? 0) + '°');
+    const rng = h('input', { type: 'range', min: 0, max: 110, step: 5, value: cur ?? 0 }), lab = h('b', null, Math.round(cur ?? 0) + '°');
     rng.addEventListener('input', () => { lab.textContent = rng.value + '°'; it.openAngle = +rng.value; draw3D(); });
     rng.addEventListener('change', () => { const v = +rng.value; it.openAngle = cur; ubSetAngle(it, v); });
     kids.push(h('div', { class: 'ubrow' }, h('span', null, t('Open the door')), h('div', { class: 'seg fin' }, UB_ANGLES.map(([v, l]) => h('button', { type: 'button', class: cur === v || (cur == null && v === 0) ? 'on' : '', onclick: e => { e.stopPropagation(); ubSetAngle(it, v); } }, t(l))))),
@@ -15713,7 +15772,7 @@ function mobileMenu() {
   const top = $('#top'); if (!top) return;
   const items = [];
   const add = el => { if (!el || el.id === 'mmore' || el.closest('.msheet')) return; items.push(el); };
-  for (const el of top.children) { if (el.matches('.brand, .pname, nav.tabs, #hdrtools, #mmore, .u2menu, .u2hid.lang:not(#themebtn), #v3dbtn')) continue; add(el); }
+  for (const el of top.children) { if (el.matches('.brand, .pname, nav.tabs, #hdrtools, #mmore, .gsearch, .u2menu, .u2hid.lang:not(#themebtn), #v3dbtn')) continue; add(el); }
   const ht = $('#hdrtools'); if (ht) for (const el of ht.querySelectorAll(':scope > button, :scope > .hdrmini > button, :scope > .hdrmini > select, :scope > select')) add(el);
   const close = () => sheet.remove();
   const grid = h('div', { class: 'msgrid' });
@@ -24763,6 +24822,356 @@ function cloudUserSet() { const n = cloudUserName(); if (!n) return false; LS.se
 { const base = stepChoose; stepChoose = function (box) { const r = base.apply(this, arguments);
   try { if (cloudUserName()) for (const b of box.querySelectorAll('.fnav button')) if (b.textContent.trim() === t('Change user')) b.remove(); } catch (e) {}
   return r; }; }
+
+// ---- a member who may only look at the design: nothing he does there changes it (sizes, moves, the library…),
+// and the page says so; "Hello (name)" at the top
+addAR({ 'View only: you can look and turn the 3D, but not change the design.': 'وضع الفرجة بس: تقدر تتفرج وتلف الـ 3D، بس مش تعدّل في التصميم.', 'Hello, {n}': 'أهلاً، {n}', 'Any colour': 'أي لون' });
+const viewOnly = () => { try { return !!(CLOUD.on && PERM.p && !canDo('design', 'edit')); } catch (e) { return false; } };
+let VO_T = 0;
+{ const base = changed; changed = function () {
+  if (viewOnly() && App.tab === 'design' && App.undo.length) {
+    App.doc = unsnap(App.undo.pop(), App.doc); App.redo.length = 0;
+    if (Date.now() - VO_T > 2500) { VO_T = Date.now(); toast(t('View only: you can look and turn the 3D, but not change the design.')); }
+    try { recompute(); renderAll(); } catch (e) {} return;
+  }
+  return base.apply(this, arguments); }; }
+{ const base = renderAll; renderAll = function () { const r = base.apply(this, arguments);
+  try { document.body.classList.toggle('pm-viewonly', viewOnly() && App.tab === 'design');
+    // the greeting
+    const top = $('#top'); if (top) { let hi = $('#hellouser'); const n = (typeof cloudUserName === 'function' && cloudUserName()) || LS.get('kds.user', '');
+      if (n) { if (!hi) { hi = h('span', { id: 'hellouser' }); const bar = $('#admbar'); if (bar) bar.before(hi); else top.append(hi); } hi.textContent = '👋 ' + t('Hello, {n}', { n }); } else if (hi) hi.remove(); }
+    let ban = $('#vobanner'); if (viewOnly() && App.tab === 'design') { if (!ban) { ban = h('div', { id: 'vobanner' }, '👁 ' + t('View only: you can look and turn the 3D, but not change the design.')); document.body.append(ban); } } else if (ban) ban.remove();
+  } catch (e) {}
+  return r; }; }
+
+// ---- the phone: tapping a unit shows only its small door box (no card on top of it); the bottom bar has "Properties"
+// in place of "Marble" (the selected unit's properties, or the room settings when nothing is selected).
+// Full screen: a button, and the program can open full screen every time.
+addAR({ 'Properties': 'الخصائص', 'Full screen': 'ملء الشاشة', 'Open full screen every time': 'افتح ملء الشاشة كل مرة', 'Exit full screen': 'خروج من ملء الشاشة' });
+{ const base = u2Card; u2Card = function () { if (isMobile()) { $$('#u2card').forEach(x => x.remove()); return; } return base.apply(this, arguments); }; }
+{ const base = u2MobileBar; u2MobileBar = function () { const r = base.apply(this, arguments);
+  try { const mb = $('#mobilebar'); const btn = mb && [...mb.children].find(b => (b.textContent || '').includes(t('Marble'))); if (btn) {
+      const cur = document.body.dataset.sheet || '', on = cur === 'props';
+      const nb = h('button', { type: 'button', class: 'u2mb' + (on ? ' on' : ''), onclick: () => { if (on) { setSheet(null); return; } setSheet('props'); renderAll(); } }, h('b', null, '☰'), h('span', null, t('Properties')));
+      btn.replaceWith(nb); } } catch (e) { console.warn(e); }
+  return r; }; }
+// full screen
+const FSP = { want: () => { try { return localStorage.getItem('kds.fs') === '1'; } catch (e) { return false; } }, set: v => { try { localStorage.setItem('kds.fs', v ? '1' : '0'); } catch (e) {} } };
+const fsOn = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+function fsEnter() { const el = document.documentElement; const f = el.requestFullscreen || el.webkitRequestFullscreen; if (f) try { const p = f.call(el, { navigationUI: 'hide' }); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+function fsExit() { const f = document.exitFullscreen || document.webkitExitFullscreen; if (f && fsOn()) try { const p = f.call(document); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+function fsToggle() { if (fsOn()) { fsExit(); FSP.set(false); } else { fsEnter(); FSP.set(true); } setTimeout(fsButtons, 300); }
+// the browser lets a page go full screen only after a tap or a click: the first one does it
+['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => { if (FSP.want() && !fsOn()) fsEnter(); }, { capture: true }));
+function fsButtons() {
+  const lbl = () => fsOn() ? '⤡ ' + t('Exit full screen') : '⛶ ' + t('Full screen');
+  const head = document.querySelector('#flow .fhead');
+  if (head) { let b = head.querySelector('.fsbtn'); if (!b) { b = h('button', { type: 'button', class: 'small fsbtn', onclick: fsToggle }); const at = head.querySelector('.fexit'); at ? at.before(b) : head.append(b); } b.textContent = lbl(); }
+  const top = $('#top'); if (top) { let b = top.querySelector('.fsbtn'); if (!b) { b = h('button', { type: 'button', class: 'small fsbtn', title: t('Open full screen every time'), onclick: fsToggle }); const at = $('#hellouser') || $('#admbar'); at ? at.before(b) : top.append(b); } b.textContent = fsOn() ? '⤡' : '⛶'; b.title = fsOn() ? t('Exit full screen') : t('Full screen'); }
+}
+document.addEventListener('fullscreenchange', fsButtons); document.addEventListener('webkitfullscreenchange', fsButtons);
+{ const base = renderFlow; renderFlow = function () { const r = base.apply(this, arguments); try { fsButtons(); } catch (e) {} return r; }; }
+{ const base = renderTop; renderTop = function () { const r = base.apply(this, arguments); try { fsButtons(); } catch (e) {} return r; }; }
+{ const base = renderAll; renderAll = function () { const r = base.apply(this, arguments); try { document.body.classList.toggle('u3sel', !!(App.sel && App.sel.kind === 'item' && App.tab === 'design')); } catch (e) {} return r; }; }
+
+// ---- the form's special units: only the units the product really goes in (the oil trolley: the narrow 30 door unit and
+// the 15 / 20 / 30 pull-out units; the super market: every tall unit but the one with the microwave and the corners),
+// and whichever is chosen, the Bronze product goes in it (drawn to the unit's own size)
+const KF_SP_ONLY = { pullout: ['base_door30', 'base_pullout15', 'base_pullout20', 'base_pullout30', 'nbx_UAMD'] };
+{ const base = kfSpCands; kfSpCands = function (k) { const L = base.apply(this, arguments);
+  if (KF_SP_ONLY[k]) { const want = KF_SP_ONLY[k].filter(id => DEFS[id]); return want.length ? want : L; }
+  if (k === 'pantry') return L.filter(id => { const D = DEFS[id], nm = (id + ' ' + D.name).toLowerCase(); return !/micro|heater/.test(nm) && !D.shape && !/corner/.test(nm); });
+  return L; }; }
+// a unit chosen for a special: it gets its product, even if it was placed before the product rules ran
+{ const base = kfSpecialApply; kfSpecialApply = function (doc) { const r = base.apply(this, arguments);
+  try { const def = ((doc.form || {}).spDef) || {}; for (const it of doc.items) { const P = it.params || {}; const k = P.kfspDef; if (!k || !KF_BZ[k] || P.bz) continue; if (!P.kfsp) P.kfsp = k; }
+    kfBronzeSpecials(doc); } catch (e) { console.warn(e); }
+  return r; }; }
+
+// ---- the automatic layout under the kitchen form: what the form already chose (the sink, the cooker, the fridge…) is not
+// chosen again there — only its place
+addAR({ 'From the form: {n}': 'من الاستمارة: {n}', 'Chosen in the form; choose its place only': 'اتختار في الاستمارة؛ اختار مكانه بس' });
+const AF_KEYS = [['Sink', 'sink'], ['Cooker', 'cooker'], ['Fridge', 'fridge'], ['Hood over the cooker', 'hood'], ['Dishwasher next to the sink', 'dw']];
+function afFormChosen(w, k) {
+  try { if (!w) return null; if (k === 'sink') { const s = kfSinkOf(w); if (s) return s; }
+    if (!w.useForm || !w.form) return null; const a = (w.form.app || {})[k], d = (w.form.appDef || {})[k];
+    if (k === 'cooker' && !(a && a.inc)) { const hb = (w.form.app || {}).hob; if (hb && hb.inc) return (w.form.appDef || {}).hob || 'hob'; }
+    return a && a.inc ? (d || k) : null; } catch (e) { return null; }
+}
+function afDim(box, w) {
+  for (const row of box.querySelectorAll('.afrow')) {
+    const lab = row.querySelector('label.chk span'); if (!lab) continue; const x = AF_KEYS.find(([l]) => t(l) === lab.textContent.trim()); if (!x) continue;
+    const id = afFormChosen(w, x[1]); if (!id) continue;
+    if (row.classList.contains('afform')) continue; row.classList.add('afform');
+    const c = row.querySelector('input[type=checkbox]'); if (c) { if (!c.checked) { c.checked = true; c.dispatchEvent(new Event('change')); } c.disabled = true; }
+    row.querySelectorAll('button').forEach(b => { if (!b.closest('.afpos')) b.classList.add('afdim'); b.disabled = true; });
+    const nm = DEFS[id] ? t(DEFS[id].name) : t(x[0]); row.append(h('small', { class: 'afnote', title: t('Chosen in the form; choose its place only') }, '✓ ' + t('From the form: {n}', { n: nm })));
+  }
+}
+{ const base = autoFillBox; autoFillBox = function (w) { const box = base.apply(this, arguments);
+  try { afDim(box, w); new MutationObserver(() => afDim(box, w)).observe(box, { childList: true }); } catch (e) { console.warn(e); }
+  return box; }; }
+
+// =====================================================================
+// 🎓 Tutorial: short guided tours over the real program (the part explained lights up, the rest goes dark, a bubble
+// with Back / Next / Skip). Only the tours of what this person may use.
+// 🔍 Search at the top: any unit, appliance, accessory, marble, page, project or action of the program.
+// =====================================================================
+addAR({
+  'Tutorial': 'الشرح', 'Next': 'التالي', 'Back': 'رجوع', 'Skip': 'تخطي', 'Finish': 'خلصنا', 'Step {a} of {b}': 'خطوة {a} من {b}', 'Which tour?': 'تحب نشرحلك إيه؟',
+  'Shall we show you around the program?': 'تحب نوريك البرنامج؟', 'Show me': 'وريني', 'No thanks': 'لا شكراً',
+  'Search the program…': 'ابحث في البرنامج…', 'Units': 'الوحدات', 'Appliances': 'الأجهزة', 'Accessories': 'الإكسسوارات', 'Marble': 'الرخام', 'Pages': 'الصفحات', 'Projects': 'المشاريع', 'Actions': 'أوامر',
+  'Nothing found.': 'مفيش نتايج.', 'Lighting': 'إضاءة', 'Added to the design.': 'اتضاف للتصميم.',
+  'tour.first': 'أول مطبخ (الإعداد السريع)', 'tour.design': 'التعديل في التصميم', 'tour.look': 'الألوان والرخام', 'tour.quote': 'عرض السعر والطباعة', 'tour.view': 'الـ 3D والفيديو', 'tour.admin': 'للأدمن: المستخدمين والصلاحيات والسجل',
+});
+const TOUR = { on: false, steps: [], i: 0, el: null };
+const tq = (sel, re) => { const L = [...document.querySelectorAll(sel)].filter(e => e.offsetParent || e.getClientRects().length); return re ? L.find(e => re.test((e.textContent || '') + ' ' + (e.title || ''))) : L[0]; };
+const AR_ = () => App.lang === 'ar';
+// each step: where (a function giving the element), what it says (en / ar), and what to do before it shows
+const TOURS = {
+  first: { can: () => true, steps: [
+    { at: () => tq('#top button.hometb') || tq('#top button', /Home|الرئيسية/), en: ['Home', 'Your projects and the quick setup start here.'], ar: ['الرئيسية', 'من هنا بتلاقي مشاريعك وتبدأ الإعداد السريع.'] },
+    { before: () => { try { goHome(); } catch (e) {} }, at: () => tq('#flow .fchoices') || tq('#flow .fscroll'), en: ['Your projects', 'Open a project, or start a new one.'], ar: ['مشاريعك', 'افتح مشروع، أو ابدأ مشروع جديد.'] },
+    { at: () => tq('#flow .fbig.primary') || tq('#flow button', /New|جديد/), en: ['A new kitchen', 'The quick setup asks for the client, the walls (doors, windows, columns, beams) and the colours, then fills the kitchen for you.'], ar: ['مطبخ جديد', 'الإعداد السريع بيسألك عن العميل، والحيطان (الأبواب والشبابيك والأعمدة والكمرات)، والألوان، وبعدين بيملا المطبخ لوحده.'] },
+    { before: () => { try { flowClose(); App.tab = 'design'; renderAll(); } catch (e) {} }, at: () => tq('#pane2d') || tq('#c2d'), en: ['The plan', 'Everything the quick setup placed shows here. You can change any of it.'], ar: ['المسقط', 'كل اللي الإعداد السريع حطه بيظهر هنا، وتقدر تغيّر أي حاجة فيه.'] },
+  ] },
+  design: { can: () => canTab('design') && canDo('design', 'edit'), steps: [
+    { before: () => { App.tab = 'design'; renderAll(); }, at: () => tq('#catalog') || tq('#mobilebar button', /Catalog|الكتالوج/), en: ['The catalogue', 'Every unit, appliance and accessory. Drag one onto the plan, or tap it to add it.'], ar: ['الكتالوج', 'كل الوحدات والأجهزة والإكسسوارات. اسحب أي حاجة على المسقط، أو دوس عليها عشان تتضاف.'] },
+    { at: () => tq('#pane2d') || tq('#c2d'), en: ['Move and turn', 'Click a unit to select it, drag it to move it. It sticks to the walls and to the units beside it.'], ar: ['التحريك والتدوير', 'دوس على الوحدة عشان تختارها، واسحبها عشان تحركها. بتلزق في الحيطة وفي الوحدات اللي جنبها.'] },
+    { at: () => tq('#props') || tq('#mobilebar button', /Propert|الخصائص/), en: ['Properties', 'The selected unit: its size, doors, drawers, colour, what goes inside it, and more.'], ar: ['الخصائص', 'الوحدة اللي اخترتها: مقاسها، ضلفها، أدراجها، لونها، اللي جواها، وحاجات تانية.'] },
+    { at: () => tq('#top button', /↶|Undo|تراجع/) || tq('#top button[title*="Undo"],#top button[title*="تراجع"]'), en: ['Undo', 'Changed your mind? Undo (Ctrl + Z) and redo.'], ar: ['تراجع', 'غيّرت رأيك؟ تراجع (Ctrl + Z) وإعادة.'] },
+    { at: () => tq('#top button', /Save|حفظ/), en: ['Save', 'Saves the project (online it is sent to the server too).'], ar: ['حفظ', 'بيحفظ المشروع (وفي الأونلاين بيتبعت للسيرفر كمان).'] },
+  ] },
+  look: { can: () => canTab('design') && canDo('design', 'edit'), steps: [
+    { before: () => { App.tab = 'design'; renderAll(); }, at: () => tq('#catalog .catmarble') || tq('#catalog') || tq('#mobilebar button', /Catalog|الكتالوج/), en: ['Marble', 'Choose the worktop from the photos of real marble.'], ar: ['الرخام', 'اختار الرخامة من صور الرخام الحقيقي.'] },
+    { at: () => tq('.u2roombtn') || tq('#props') || tq('#mobilebar button', /Colou|الألوان/), en: ['Colours of the whole kitchen', 'Fronts, carcass, handles, floor and walls — for all the units at once.'], ar: ['ألوان المطبخ كله', 'الضلف والهيكل والمقابض والأرضية والحيطان — لكل الوحدات مرة واحدة.'] },
+    { at: () => tq('#props') || tq('#mobilebar button', /Propert|الخصائص/), en: ['One unit only', 'A unit can have its own colour in its properties.'], ar: ['وحدة واحدة بس', 'أي وحدة ممكن يبقى ليها لون لوحدها من خصايصها.'] },
+  ] },
+  quote: { can: () => canTab('quote') && canDo('design', 'prices'), steps: [
+    { before: () => { App.tab = 'quote'; renderAll(); }, at: () => tq('#view-quote'), en: ['The quote', 'The prices of every unit, accessory and appliance, worked out from the design.'], ar: ['عرض السعر', 'أسعار كل وحدة وإكسسوار وجهاز، محسوبة من التصميم.'] },
+    { at: () => tq('#view-quote button', /Print|طباعة|PDF/) || tq('#view-quote'), en: ['Print or PDF', 'Print it, or save it as a PDF to send to the client.'], ar: ['طباعة أو PDF', 'اطبعه، أو احفظه PDF عشان تبعته للعميل.'] },
+    { before: () => { App.tab = 'design'; renderAll(); }, at: () => tq('#top button', /🧮|Calculator|الحاسبة/), en: ['The calculator', 'The price while you design, always in view.'], ar: ['الحاسبة', 'السعر وإنت بتصمم، قدامك على طول.'] },
+  ] },
+  view: { can: () => canTab('design') && canDo('design', '3d'), steps: [
+    { before: () => { App.tab = 'design'; App.mode = 'split'; renderAll(); }, at: () => tq('#pane3d'), en: ['3D', 'Turn with the mouse or a finger, zoom with the wheel or a pinch. Double-click a unit to open its doors.'], ar: ['الـ 3D', 'لف بالماوس أو بصباعك، وقرّب بالعجلة أو بصباعين. دبل كليك على وحدة عشان تفتح ضلفها.'] },
+    { at: () => tq('#toolbar2d button', /Stand here|قف هنا/) || tq('#pane3d'), en: ['Stand inside', 'Choose a spot on the plan, and the 3D shows the kitchen from there, as the client will see it.'], ar: ['قف جوه المطبخ', 'اختار مكان على المسقط، والـ 3D هيوريك المطبخ من هناك، زي ما العميل هيشوفه.'] },
+    { at: () => tq('#tools3d button.primary') || tq('#tools3d'), en: ['Render', 'A realistic picture with light and shadows.'], ar: ['الريندر', 'صورة واقعية بالنور والضل.'] },
+    { at: () => tq('.vidbtn') || tq('#pane3d button', /Video|فيديو/) || tq('#pane3d'), en: ['Video', 'A walk through the kitchen, or the kitchen being built unit by unit.'], ar: ['الفيديو', 'جولة جوه المطبخ، أو المطبخ وهو بيتبني وحدة وحدة.'] },
+  ] },
+  admin: { can: () => { try { return CLOUD.on && admAll(); } catch (e) { return false; } }, steps: [
+    { at: () => tq('#top .u2gear') || tq('#top button', /⚙/), en: ['Company and users', 'From here: the company profile, the users and what each one may do (Permissions).'], ar: ['الشركة والمستخدمين', 'من هنا: بروفايل الشركة، والمستخدمين، وكل واحد يقدر يعمل إيه (الصلاحيات).'] },
+    { at: () => tq('#admbar .reqbell') || tq('#admbar'), en: ['Requests', 'When someone asks to mark a project done, cancelled or needing changes, you approve or decline it here.'], ar: ['الطلبات', 'لما حد يطلب يعلّم مشروع إنه تم أو ملغي أو محتاج تعديل، بتوافق أو ترفض من هنا.'] },
+    { at: () => tq('#top button,.u2pop .u2item', /Activity log|السجل/) || tq('#top [data-u2m=more]'), en: ['The log and the analysis', 'Who did what and when, and the numbers of the company (under "More sections").'], ar: ['السجل والتحليلات', 'مين عمل إيه وإمتى، وأرقام الشركة (من "باقي الأقسام").'] },
+  ] },
+};
+function tourEnd() { TOUR.on = false; TOUR.el && TOUR.el.remove(); TOUR.el = null; document.removeEventListener('keydown', tourKey, true); window.removeEventListener('resize', tourDraw); }
+function tourKey(e) { if (!TOUR.on) return; if (e.key === 'Escape') { e.preventDefault(); tourEnd(); } else if (e.key === 'ArrowLeft' || e.key === 'Enter') { e.preventDefault(); tourGo(AR_() ? 1 : -1); } else if (e.key === 'ArrowRight') { e.preventDefault(); tourGo(AR_() ? -1 : 1); } }
+function tourGo(d) { const n = TOUR.i + d; if (n < 0) return; if (n >= TOUR.steps.length) { tourEnd(); return; } TOUR.i = n; tourShow(); }
+function tourShow() {
+  const s = TOUR.steps[TOUR.i]; try { s.before && s.before(); } catch (e) {}
+  setTimeout(tourDraw, s.before ? 350 : 30); if (s.before) setTimeout(tourDraw, 900);
+}
+function tourDraw() {
+  if (!TOUR.on) return; const s = TOUR.steps[TOUR.i]; let el = null; try { el = s.at(); } catch (e) {}
+  const [title, text] = AR_() ? s.ar : s.en, n = TOUR.steps.length;
+  if (!TOUR.el) { TOUR.el = h('div', { class: 'tourov' }); document.body.append(TOUR.el); }
+  const ov = TOUR.el; ov.textContent = '';
+  const r = el ? el.getBoundingClientRect() : null, pad = 6;
+  const hole = h('div', { class: 'tourhole' }); ov.append(hole);
+  if (r && r.width > 2) Object.assign(hole.style, { left: (r.left - pad) + 'px', top: (r.top - pad) + 'px', width: (r.width + pad * 2) + 'px', height: (r.height + pad * 2) + 'px' });
+  else Object.assign(hole.style, { left: '50%', top: '40%', width: '0px', height: '0px' });
+  const bub = h('div', { class: 'tourbub' }, h('small', null, t('Step {a} of {b}', { a: TOUR.i + 1, b: n })), h('h4', null, title), h('p', null, text),
+    h('div', { class: 'tourbtns' }, h('button', { type: 'button', class: 'small', onclick: tourEnd }, t('Skip')), h('span', { class: 'grow' }),
+      TOUR.i ? h('button', { type: 'button', class: 'small', onclick: () => tourGo(-1) }, t('Back')) : null,
+      h('button', { type: 'button', class: 'small primary', onclick: () => tourGo(1) }, TOUR.i === n - 1 ? t('Finish') + ' ✓' : t('Next') + ' ›')));
+  ov.append(bub);
+  // the bubble beside the lit part (below it, else above it, else in the middle)
+  const bw = Math.min(340, innerWidth - 24), bh = bub.offsetHeight || 160; bub.style.width = bw + 'px';
+  let x = innerWidth / 2 - bw / 2, y = innerHeight / 2 - bh / 2;
+  if (r && r.width > 2) { x = clamp(r.left + r.width / 2 - bw / 2, 12, innerWidth - bw - 12); y = r.bottom + 14 + bh < innerHeight ? r.bottom + 14 : r.top - 14 - bh > 0 ? r.top - 14 - bh : clamp(r.top + 20, 12, innerHeight - bh - 12); }
+  Object.assign(bub.style, { left: x + 'px', top: y + 'px' });
+  if (el && el.scrollIntoView && (r.bottom > innerHeight || r.top < 0)) el.scrollIntoView({ block: 'center' });
+}
+function tourStart(key) {
+  const T = TOURS[key]; if (!T) return; TOUR.steps = T.steps.slice(); TOUR.i = 0; TOUR.on = true;
+  document.addEventListener('keydown', tourKey, true); window.addEventListener('resize', tourDraw);
+  try { localStorage.setItem('kds.tour.asked', '1'); } catch (e) {}
+  tourShow();
+}
+function tourMenu() {
+  const list = Object.entries(TOURS).filter(([, T]) => { try { return T.can(); } catch (e) { return false; } });
+  const ov = h('div', { class: 'modal', onclick: e => { if (e.target === ov) ov.remove(); } }, h('div', { class: 'mbox tourmenu' },
+    h('div', { class: 'mghead' }, h('h3', null, '🎓 ' + t('Which tour?')), h('button', { class: 'small', onclick: () => ov.remove() }, '✕')),
+    h('div', { class: 'tourlist' }, list.map(([k, T], i) => h('button', { type: 'button', onclick: () => { ov.remove(); tourStart(k); } }, h('b', null, (i + 1) + '. ' + t('tour.' + k)), h('small', null, T.steps.length + ' ' + (AR_() ? 'خطوات' : 'steps')))))));
+  document.body.append(ov);
+}
+// the first time in the program: a small question
+setTimeout(() => { try { if (localStorage.getItem('kds.tour.asked')) return; if ($('#flow')) return;
+  const bar = h('div', { class: 'tourask' }, h('span', null, '🎓 ' + t('Shall we show you around the program?')), h('button', { class: 'small primary', onclick: () => { bar.remove(); tourMenu(); } }, t('Show me')),
+    h('button', { class: 'small', onclick: () => { bar.remove(); try { localStorage.setItem('kds.tour.asked', '1'); } catch (e) {} } }, t('No thanks')));
+  document.body.append(bar); } catch (e) {} }, 6000);
+
+// ---------- the search at the top
+// Arabic (and Egyptian) words people type -> the English words in the names of the units
+const GS_SYN = [[/^(سينك|حوض|حوض)/, ['sink']], [/^(بوتاجاز|بوتجاز|مسطح|كوكر)/, ['cooker', 'hob', 'range']], [/^(تلاج|ثلاج|فريزر)/, ['fridge', 'refriger', 'freez']], [/^فرن/, ['oven']], [/^(شفاط|هود)/, ['hood']],
+  [/^(غسال|ديش)/, ['dishwash', 'washing']], [/^(ميكرو|مايكرو)/, ['micro']], [/^(سحب|ترولي|ترولى)/, ['pull-out', 'pullout', 'trolley']], [/^(درج|ادراج|أدراج)/, ['drawer']], [/^(ركن|كورنر)/, ['corner']],
+  [/^(علوي|علوى|معلق)/, ['wall']], [/^(سفلي|سفلى|ارضي|أرضي)/, ['base']], [/^(طويل|دولاب)/, ['tall', 'pantry', 'unit']], [/^(سوبر|مخزن)/, ['pantry', 'larder', 'tall']], [/^(رف|رفوف)/, ['shelf', 'shelves']],
+  [/^(ضلف|باب)/, ['door']], [/^(زجاج|ازاز|إزاز)/, ['glass']], [/^(مقبض|اوكر|أوكر)/, ['handle']], [/^(سقف)/, ['ceiling', 'top box']], [/^(اضاء|إضاء|نور|سبوت|ليد)/, ['light', 'led', 'spot']], [/^(فلر|حشو)/, ['filler']],
+  [/^(جنب|بانل)/, ['panel', 'side']], [/^(عمود|كمر)/, ['column', 'beam']], [/^(زيت|زيوت)/, ['bottle', 'pull-out']]];
+function gsItems(q) {
+  const s = q.trim().toLowerCase(); if (s.length < 2) return [];
+  const words = s.split(/\s+/), alts = words.map(w => { const L = [w]; for (const [re, en] of GS_SYN) if (re.test(w)) L.push(...en); return L; });
+  const hit = str => { const x = String(str || '').toLowerCase(); return alts.every(L => L.some(w => x.includes(w))); }, out = [];
+  const add = (g, label, sub, run, k) => out.push({ g, label, sub, run, k: k || 0 });
+  // pages and actions
+  for (const [k, l] of TABS) { try { if (!canTab(k)) continue; } catch (e) {} if (hit(t(l) + ' ' + l + ' ' + k)) add('Pages', t(l), '', () => { App.tab = k; renderAll(); }, 3); }
+  const acts = [['Video', () => { App.tab = 'design'; if (App.mode === '2d') App.mode = '3d'; renderAll(); videoDialog(); }], ['Kitchen build-up video', () => { App.tab = 'design'; if (App.mode === '2d') App.mode = '3d'; renderAll(); buildDialog(); }],
+    ['Room settings', () => { App.tab = 'design'; App.sel = null; try { U2.room = true; } catch (e) {} renderAll(); try { u2Relayout(); } catch (e) {} }], ['Tutorial', tourMenu], ['Home', () => { try { goHome(); } catch (e) {} }]];
+  for (const [l, f] of acts) if (hit(t(l) + ' ' + l)) add('Actions', t(l), '', f, 3);
+  // units, appliances, accessories, lights
+  const canAdd = (() => { try { return canDo('design', 'edit') && canDo('design', 'catalog'); } catch (e) { return true; } })();
+  if (canAdd) for (const [id, D] of Object.entries(DEFS)) { if (!D || D.hidden || /^custom_|^pmdl_/.test(id) && !D.plat) continue; const nm = t(D.name || id);
+    if (!hit(nm + ' ' + (D.name || '') + ' ' + id + ' ' + (D.ref || ''))) continue;
+    const g = isCab({ def: id }) || ['base', 'wall', 'tall', 'filler', 'panel'].includes(D.cat) ? 'Units' : D.cat === 'appliance' ? 'Appliances' : D.cat === 'light' ? 'Lighting' : 'Accessories';
+    add(g, nm, D.w ? Math.round(D.w[2] / 10) + ' × ' + Math.round(D.d[2] / 10) + ' × ' + Math.round(D.h[2] / 10) + ' cm' : '', () => { App.tab = 'design'; renderAll(); addItem(id); toast(t('Added to the design.')); }, 1); }
+  // marble
+  if (canAdd && typeof MARBLE_COLORS !== 'undefined') for (const x of MARBLE_COLORS) if (hit(x.c + ' ' + x.n + ' ' + x.b)) add('Marble', x.c, t(String(x.n || '')), () => applyWorktopStone(x), 2);
+  // projects
+  try { for (const x of LS.get('kds.index', []) || []) if (hit(x.name + ' ' + (x.customer || '') + ' ' + (x.designer || ''))) add('Projects', x.name, x.customer || '', async () => { const d = LS.get('kds.p.' + x.id, null); if (!d) { toast(t('Project data not found')); return; } if (!await confirmLeave()) return; try { $('#flow') && flowClose(); } catch (e) {} openDoc(migrateDoc(d)); App.tab = 'design'; renderAll(); }, 2); } catch (e) {}
+  // the closest words first
+  const score = o => (o.label.toLowerCase().startsWith(words[0]) ? 0 : 1) * 10 - o.k;
+  return out.sort((a, b) => score(a) - score(b)).slice(0, 40);
+}
+function gsBox() {
+  const wrap = h('div', { class: 'gsearch' }), inp = h('input', { type: 'search', placeholder: '🔍 ' + t('Search the program…'), 'aria-label': t('Search the program…'), autocomplete: 'off' }), list = h('div', { class: 'gslist', hidden: true });
+  let res = [], cur = 0;
+  const draw = () => { list.textContent = ''; res = gsItems(inp.value); cur = 0; if (!inp.value.trim()) { list.hidden = true; return; } list.hidden = false;
+    if (!res.length) { list.append(h('p', { class: 'note' }, t('Nothing found.'))); return; }
+    let g0 = ''; res.forEach((r, i) => { if (r.g !== g0) { g0 = r.g; list.append(h('div', { class: 'gsg' }, t(r.g))); }
+      list.append(h('button', { type: 'button', class: 'gsi' + (i === cur ? ' on' : ''), 'data-i': i, onmousedown: e => { e.preventDefault(); pick(i); } }, h('b', null, r.label), r.sub ? h('small', null, r.sub) : null)); }); };
+  const pick = i => { const r = res[i]; if (!r) return; inp.value = ''; list.hidden = true; inp.blur(); try { r.run(); } catch (e) { console.warn(e); } };
+  const ph = () => { inp.placeholder = matchMedia('(max-width:760px)').matches && document.activeElement !== inp ? '🔍' : '🔍 ' + t('Search the program…'); }; ph();
+  inp.addEventListener('focus', ph); inp.addEventListener('blur', () => setTimeout(ph, 160));
+  inp.addEventListener('input', draw);
+  inp.addEventListener('keydown', e => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); cur = clamp(cur + (e.key === 'ArrowDown' ? 1 : -1), 0, res.length - 1); list.querySelectorAll('.gsi').forEach(b => b.classList.toggle('on', +b.dataset.i === cur)); const on = list.querySelector('.gsi.on'); on && on.scrollIntoView({ block: 'nearest' }); }
+    else if (e.key === 'Enter') { e.preventDefault(); pick(cur); } else if (e.key === 'Escape') { inp.value = ''; list.hidden = true; inp.blur(); } });
+  inp.addEventListener('blur', () => setTimeout(() => { list.hidden = true; }, 150));
+  wrap.append(inp, list); return wrap;
+}
+function tourTop() {
+  const top = $('#top'); if (!top) return;
+  const home = top.querySelector('button.hometb');
+  if (!top.querySelector('.tourbtn')) { const b = h('button', { type: 'button', class: 'small tourbtn', title: t('Tutorial'), onclick: tourMenu }, '🎓 ' + t('Tutorial')); if (home) home.after(b); else top.append(b); }
+  if (!top.querySelector('.gsearch')) { const s = gsBox(), tb = top.querySelector('.tourbtn'); tb.after(s); }
+}
+{ const base = renderTop; renderTop = function () { const r = base.apply(this, arguments); try { tourTop(); } catch (e) { console.warn(e); } return r; }; }
+// Ctrl + K: to the search
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { const i = document.querySelector('#top .gsearch input'); if (i) { e.preventDefault(); i.focus(); } } });
+// the same 🎓 in the start screen, beside its buttons
+{ const base = renderFlow; renderFlow = function () { const r = base.apply(this, arguments); try { const fh = document.querySelector('#flow .fhead'); if (fh && !fh.querySelector('.tourbtn')) { const b = h('button', { type: 'button', class: 'small tourbtn', onclick: () => { try { flowClose(); App.tab = 'design'; renderAll(); } catch (e) {} setTimeout(tourMenu, 200); } }, '🎓 ' + t('Tutorial')); const fs = fh.querySelector('.fsbtn'); fs ? fs.before(b) : fh.append(b); } } catch (e) {} return r; }; }
+
+// =====================================================================
+// Library models with a place: on the cooker, in the sink, in the fridge, on the worktop, on the floor,
+// in a base unit, in a wall unit, in a ceiling box. When the model is added it goes into that place and is
+// made smaller (same proportions) until it fits inside. Chosen by the super admin per model.
+// =====================================================================
+addAR({
+  'Where it goes': 'مكانه', 'Anywhere (as before)': 'أي مكان (زي الأول)', 'On the cooker': 'على البوتاجاز', 'In the sink': 'في الحوض', 'In the fridge': 'في التلاجة', 'On the worktop': 'على الرخامة',
+  'On the floor': 'على الأرض', 'In a base unit': 'في العلبة السفلية', 'In a wall unit': 'في العلبة العلوية', 'In a ceiling box': 'في علبة السقف',
+  'Add a cooker first.': 'ضيف بوتاجاز الأول.', 'Add a sink first.': 'ضيف حوض الأول.', 'Add a fridge first.': 'ضيف تلاجة الأول.', 'Add a base unit first.': 'ضيف وحدة سفلية الأول.',
+  'Add a wall unit first.': 'ضيف وحدة علوية الأول.', 'Add a ceiling box first.': 'ضيف علبة سقف الأول.', 'Made smaller to fit: {p}%': 'اتصغر عشان يدخل: {p}%',
+  'Placed: {w}': 'اتحط: {w}', 'Its place changed.': 'مكانه اتغير.', 'Select the cooker, sink, fridge or unit first to choose which one it goes into.': 'لو عايز تحدد أنهي واحدة بالظبط، اختارها الأول وبعدين ضيف الموديل.',
+});
+const PLACES = [['', 'Anywhere (as before)'], ['cooker', 'On the cooker'], ['sink', 'In the sink'], ['fridge', 'In the fridge'], ['worktop', 'On the worktop'], ['floor', 'On the floor'], ['base', 'In a base unit'], ['wall', 'In a wall unit'], ['top', 'In a ceiling box']];
+const PL_MISS = { cooker: 'Add a cooker first.', sink: 'Add a sink first.', fridge: 'Add a fridge first.', worktop: 'Add a base unit first.', base: 'Add a base unit first.', wall: 'Add a wall unit first.', top: 'Add a ceiling box first.' };
+const plCat = o => (DEFS[o.def] || {}).cat;
+const plName = o => (DEFS[o.def] || {}).name || '';
+const plWt = () => { try { const S = App.doc.settings; return (S.worktops.find(w => w.id === S.defaults.worktop) || S.worktops[0]).thk || 30; } catch (e) { return 30; } };
+// which items can hold it, and the room inside each: {w, d, h} and the height of its floor
+const PL_HOST = {
+  cooker: o => isCookerDef(o.def) ? { w: o.w - 60, d: o.d - 60, h: 450, z: o.elev + o.h } : null,
+  sink: o => (kfIsSink(o.def) || /sink|حوض/i.test(o.def + ' ' + plName(o)) && !/^base_/.test(o.def)) ? { w: Math.max(150, o.w * (o.w > 700 ? .45 : .8)), d: Math.max(150, o.d - 120), h: 260, z: o.elev + o.h - 190, off: o.w > 700 ? -o.w * .22 : 0 }
+    : o.def === 'base_sink' ? { w: Math.min(450, o.w - 150), d: 380, h: 260, z: o.elev + o.h + plWt() - 190 } : null,
+  fridge: o => /fridge|refriger|freez/i.test(o.def) || /تلاج|ثلاج/.test(plName(o)) ? { w: o.w - 120, d: o.d - 180, h: Math.min(380, o.h * .25), z: o.elev + o.h * .45 } : null,
+  worktop: o => isCab(o) && plCat(o) === 'base' && o.def !== 'base_sink' && !isCookerDef(o.def) ? { w: o.w - 40, d: o.d - 100, h: 550, z: o.elev + o.h + plWt(), front: 1 } : null,
+  base: o => isCab(o) && plCat(o) === 'base' && o.def !== 'base_sink' ? { w: o.w - 50, d: o.d - 90, h: Math.max(150, (o.h - 150) / 2 - 20), z: o.elev + 120 } : null,
+  wall: o => isCab(o) && plCat(o) === 'wall' && !(DEFS[o.def] || {}).topBox ? { w: o.w - 50, d: o.d - 50, h: Math.max(120, (o.h - 40) / 2 - 20), z: o.elev + 20 } : null,
+  top: o => isCab(o) && (DEFS[o.def] || {}).topBox ? { w: o.w - 50, d: o.d - 50, h: o.h - 50, z: o.elev + 20 } : null,
+};
+// inside the host the model stands with its front where the host's front is
+function plPut(it, o, B, k) {
+  const R = (o.rot || 0) * Math.PI / 180, ex = { x: Math.cos(R), y: Math.sin(R) }, ny = { x: -Math.sin(R), y: Math.cos(R) };
+  // how many are already in this host: the next one goes beside them
+  const n = k || 0, slot = n ? ((n % 2 ? 1 : -1) * Math.ceil(n / 2)) * Math.min(B.w / 2, it.w * 1.05) : 0;
+  const u = (B.off || 0) + clamp(slot, -(B.w - it.w) / 2, (B.w - it.w) / 2);
+  const v = B.front ? (o.d / 2 - it.d / 2 - 60) : 0; // on the worktop: towards the front, so it is not under the wall units
+  it.x = Math.round(o.x + ex.x * u + ny.x * v); it.y = Math.round(o.y + ex.y * u + ny.y * v); it.rot = o.rot || 0; it.elev = Math.round(B.z);
+}
+function plFit(it, m, B) {
+  const s = Math.min(1, B.w / m.w, B.d / m.d, B.h / m.h);
+  it.w = Math.max(20, Math.round(m.w * s)); it.d = Math.max(20, Math.round(m.d * s)); it.h = Math.max(20, Math.round(m.h * s));
+  return s;
+}
+function plPlace(it, place) {
+  const doc = App.doc, m = (doc.models || {})[DEFS[it.def].model] || { w: it.w, d: it.d, h: it.h };
+  if (place === 'floor') { it.elev = 0; return true; }
+  const f = PL_HOST[place]; if (!f) return true;
+  const sel = doc.items.find(o => o.id === App.sel && o !== it);
+  let hosts = doc.items.filter(o => o !== it && o.def && DEFS[o.def] && f(o));
+  if (!hosts.length) { toast(t(PL_MISS[place])); return false; }
+  // the selected one first, then the emptiest one
+  const used = o => doc.items.filter(x => x !== it && x.params && x.params.inHost === o.id).length;
+  hosts.sort((a, b) => (b === sel) - (a === sel) || used(a) - used(b) || a.seq - b.seq);
+  const o = hosts[0], B = f(o), s = plFit(it, m, B);
+  plPut(it, o, B, used(o)); it.params = it.params || {}; it.params.inHost = o.id; it.params.place = place; it.params.hk = [o.x, o.y, o.rot || 0, o.elev, o.w, o.h].join();
+  if (s < .999) toast(t('Made smaller to fit: {p}%', { p: Math.round(s * 100) }));
+  return true;
+}
+// the place travels with the model's entry in the catalogue
+{ const base = platModelDefs; platModelDefs = function () {
+  const r = base.apply(this, arguments);
+  try { for (const x of platOf('model')) { const m = x.data && x.data.model; const D = m && DEFS['pmdl_' + m.id]; if (D) D.place = x.data.place || ''; } } catch (e) {}
+  return r;
+}; }
+{ const base = addItem; addItem = function (defId, at) {
+  const D = DEFS[defId], place = D && D.place; if (!place || at) return base.apply(this, arguments);
+  const doc = App.doc, n0 = doc.items.length, sel = App.sel;
+  const r = base.apply(this, arguments);
+  const it = doc.items.slice(n0).find(o => o.def === defId) || null;
+  if (it && it.def === defId) { App.sel = sel; const ok = plPlace(it, place); if (!ok) { doc.items.splice(doc.items.indexOf(it), 1); try { App.undo.pop(); } catch (e) {} App.sel = sel; } else App.sel = it.id; renderAll(); }
+  return r;
+}; }
+// when the host moves, what is inside it moves with it
+{ const base = changed; changed = function () {
+  try { const doc = App.doc; if (doc) for (const it of doc.items) { const p = it.params; if (!p || !p.inHost || !p.place) continue; const o = doc.items.find(x => x.id === p.inHost);
+    if (!o) { delete p.inHost; continue; } const f = PL_HOST[p.place], B = f && f(o); if (!B) continue;
+    const k = p.hk || (p.hk = [o.x, o.y, o.rot || 0, o.elev, o.w, o.h].join()); const now = [o.x, o.y, o.rot || 0, o.elev, o.w, o.h].join();
+    if (k !== now) { p.hk = now; const peers = doc.items.filter(x => x.params && x.params.inHost === o.id); plPut(it, o, B, peers.indexOf(it)); } } } catch (e) {}
+  return base.apply(this, arguments);
+}; }
+// moving the model itself by hand lets it go (it no longer follows the unit)
+{ const base = placeItem; placeItem = function (it) { try { if (it && it.params && it.params.inHost && typeof E2 !== 'undefined' && E2.drag) delete it.params.inHost; } catch (e) {} return base.apply(this, arguments); }; }
+
+// ---------- the super admin's library: the place when adding, and to change it later
+function plSelect(v) { return h('select', { class: 'plplace', title: t('Where it goes') }, PLACES.map(([k, l]) => h('option', { value: k, selected: k === (v || '') || null }, t(l)))); }
+function plDecorate() {
+  const add = [...document.querySelectorAll('.pladd')].find(x => x.querySelector('input[type=file][accept*=".glb"]'));
+  if (add && !add.querySelector('.plplace')) { const sel = plSelect(''); const lab = h('label', { class: 'plplab' }, t('Where it goes') + ': ', sel); const btn = add.querySelector('button.primary'); btn ? btn.before(lab) : add.append(lab); PL_NEXT.sel = sel; }
+  // the rows of the models: a small select each
+  for (const row of document.querySelectorAll('.plrow')) { if (row.querySelector('.plplace') || !row.querySelector('.plth.model')) continue;
+    const nm = row.querySelector('.plnm b'); const x = platOf('model').find(i => (i.name || i.code || '—') === (nm && nm.textContent)); if (!x) continue;
+    const s = plSelect((x.data || {}).place); s.addEventListener('change', async () => {
+      try { await sb('platform_items?id=eq.' + x.id, { method: 'PATCH', prefer: 'return=minimal', body: { data: Object.assign({}, x.data, { place: s.value }), updated_at: new Date().toISOString() } }); await platFetch(); platModelDefs(); toast(t('Its place changed.')); } catch (e) { toast(platErr(e)); } });
+    const pb = row.querySelector('.plbtn'); pb ? pb.prepend(s) : row.append(s); }
+}
+const PL_NEXT = { sel: null };
+// the new model's row is sent with its place
+{ const base = sb; sb = function (path, o) {
+  try { if (/^platform_items/.test(path) && o && o.method === 'POST' && o.body && o.body.kind === 'model' && PL_NEXT.sel && PL_NEXT.sel.isConnected) o.body.data = Object.assign({}, o.body.data, { place: PL_NEXT.sel.value }); } catch (e) {}
+  return base.apply(this, arguments);
+}; }
+// the library is drawn again after each change: put the selects back
+let plMO = 0; new MutationObserver(() => { if (plMO) return; plMO = 1; requestAnimationFrame(() => { plMO = 0; if (document.querySelector('.pladd, .plrow')) try { plDecorate(); } catch (e) {} }); }).observe(document.body, { childList: true, subtree: true });
 
 </script>
 </body>
