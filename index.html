@@ -1520,6 +1520,8 @@ body.pm-viewonly #catalog>*:not(.ph):not(.sheethead),body.pm-viewonly #catalog .
 .gslist .gsi b{font-weight:500;overflow-wrap:anywhere;min-width:0;flex:1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.gslist .gsi small{color:#6b7280;white-space:nowrap}
 .gslist .gsi.on,.gslist .gsi:hover{background:#ccfbf1}
 @media (max-width:760px){#top .gsearch{order:3;flex:0 0 38px;min-width:38px}#top .gsearch input{padding:5px 0;text-align:center;font-size:16px;color:transparent}#top .gsearch input::placeholder{color:#fff}#top .gsearch:focus-within{position:absolute;inset-inline:8px;top:6px;z-index:8600;flex:none}#top .gsearch:focus-within input{text-align:start;padding:7px 10px;color:#fff}#top .gsearch:focus-within input::placeholder{color:#a8b3bd}#top{position:relative}.gslist{width:100%}}
+.mlibh{margin:14px 0 6px;font-size:14px}
+.plsec{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px;margin:0 0 8px;border:1px solid #99f6e4;background:#f0fdfa;border-radius:8px}.plsec .subh{width:100%;margin:0}.plsec select{flex:1;min-width:140px}.plhl{display:flex;gap:6px;align-items:center;width:100%}
 </style>
 </head>
 <body>
@@ -25112,11 +25114,14 @@ function plFit(it, m, B) {
   it.w = Math.max(20, Math.round(m.w * s)); it.d = Math.max(20, Math.round(m.d * s)); it.h = Math.max(20, Math.round(m.h * s));
   return s;
 }
-function plPlace(it, place) {
+function plPlace(it, place, want) {
   const doc = App.doc, m = (doc.models || {})[DEFS[it.def].model] || { w: it.w, d: it.d, h: it.h };
-  if (place === 'floor') { it.elev = 0; return true; }
+  it.params = it.params || {};
+  if (place === 'floor' || !place) { const o = doc.items.find(x => x.id === it.params.inHost);
+    if (place === 'floor') { if (o) { const R = (o.rot || 0) * Math.PI / 180; it.x = Math.round(o.x - Math.sin(R) * (o.d / 2 + it.d / 2 + 80)); it.y = Math.round(o.y + Math.cos(R) * (o.d / 2 + it.d / 2 + 80)); } it.elev = 0; }
+    delete it.params.inHost; delete it.params.hk; if (place) it.params.place = place; else delete it.params.place; return true; }
   const f = PL_HOST[place]; if (!f) return true;
-  const sel = doc.items.find(o => o.id === App.sel && o !== it);
+  const sel = doc.items.find(o => o.id === (want || App.sel) && o !== it);
   let hosts = doc.items.filter(o => o !== it && o.def && DEFS[o.def] && f(o));
   if (!hosts.length) { toast(t(PL_MISS[place])); return false; }
   // the selected one first, then the emptiest one
@@ -25172,6 +25177,50 @@ const PL_NEXT = { sel: null };
 }; }
 // the library is drawn again after each change: put the selects back
 let plMO = 0; new MutationObserver(() => { if (plMO) return; plMO = 1; requestAnimationFrame(() => { plMO = 0; if (document.querySelector('.pladd, .plrow')) try { plDecorate(); } catch (e) {} }); }).observe(document.body, { childList: true, subtree: true });
+
+// ---------- Library › My 3D models: besides the models inside this project, the models of the shared library
+addAR({ 'Models in this project': 'الموديلات اللي في المشروع ده', 'No models in this project yet.': 'لسه مفيش موديلات في المشروع ده.', 'Click a model to add it to the design.': 'دوس على أي موديل عشان يتضاف للتصميم.' });
+{ const base = modelsTab; modelsTab = function (body, close) {
+  const r = base.apply(this, arguments);
+  try {
+    const own = body.querySelector('.libgrid');
+    body.insertBefore(h('h4', { class: 'mlibh' }, '📁 ' + t('Models in this project')), own || null);
+    if (!own) body.append(h('p', { class: 'note' }, t('No models in this project yet.')));
+    const L = platOf('model').filter(x => x.data && x.data.model && DEFS['pmdl_' + x.data.model.id]);
+    if (L.length) {
+      const grid = h('div', { class: 'libgrid' });
+      for (const x of L) { const d = x.data, id = 'pmdl_' + d.model.id, m = d.model, pl = PLACES.find(p => p[0] === (d.place || ''));
+        const im = h('img', { alt: x.name, class: 'nozoom' }); setTimeout(() => { try { im.src = d.thumb || itemThumb(id, 140); } catch (e) {} }, 0);
+        grid.append(h('div', { class: 'libcard', role: 'button', tabindex: 0, onclick: () => { close(); App.tab = 'design'; addItem(id); renderAll(); } }, im,
+          h('b', null, (x.draft ? '🧪 ' : '') + (x.name || m.name)), h('small', null, h('bdi', { dir: 'ltr' }, `${fmtLen(m.w)}×${fmtLen(m.d)}×${fmtLen(m.h)} ${uLab()}`), d.place ? ' · ' + t(pl[1]) : ''))); }
+      body.append(h('h4', { class: 'mlibh' }, '📚 ' + t('YOMAS library') + ' (' + L.length + ')'), h('p', { class: 'note' }, t('Click a model to add it to the design.')), grid);
+    }
+  } catch (e) { console.warn(e); }
+  return r;
+}; }
+
+// ---------- in the design: the selected model's properties say where it is, and move it there
+addAR({ 'Which one': 'أنهي واحدة', 'Its own size': 'مقاسه الأصلي' });
+function plHostsOf(it, place) { const f = PL_HOST[place]; return f ? App.doc.items.filter(o => o !== it && o.def && DEFS[o.def] && f(o)) : []; }
+function plSection(it) {
+  const D = DEFS[it.def]; if (!D || D.lib !== 'model') return null;
+  const P = it.params || {}, cur = P.place || '';
+  const sel = plSelect(cur), row = h('div', { class: 'plsec' }, h('div', { class: 'subh' }, '📍 ' + t('Where it goes')), sel);
+  sel.addEventListener('change', () => { const v = sel.value; let ok = true; edit(() => { ok = plPlace(it, v); }); App.sel = it.id; renderAll(); });
+  const hosts = cur && cur !== 'floor' ? plHostsOf(it, cur) : [];
+  if (hosts.length > 1) { const hs = h('select', { class: 'plhost' }, hosts.map(o => h('option', { value: o.id, selected: o.id === P.inHost || null }, (labelOf(App.doc, o) || '') + ' · ' + t(DEFS[o.def].name || o.def))));
+    hs.addEventListener('change', () => { edit(() => { plPlace(it, cur, hs.value); }); App.sel = it.id; renderAll(); });
+    row.append(h('label', { class: 'plhl' }, t('Which one') + ': ', hs)); }
+  const m = (App.doc.models || {})[D.model];
+  if (m && (it.w !== Math.round(m.w) || it.h !== Math.round(m.h)) && (!cur || cur === 'floor')) row.append(h('button', { type: 'button', class: 'small', onclick: () => { edit(() => { it.w = Math.round(m.w); it.d = Math.round(m.d); it.h = Math.round(m.h); }); } }, '↺ ' + t('Its own size')));
+  return row;
+}
+{ const base = renderProps; renderProps = function () {
+  const r = base.apply(this, arguments);
+  try { const it = App.doc && App.doc.items.find(o => o.id === App.sel), pr = $('#props'); const s = it && pr && plSection(it);
+    if (s) { const first = pr.querySelector('details, .fold, .psec'); if (first && first.parentElement) first.parentElement.insertBefore(s, first); else pr.append(s); } } catch (e) { console.warn(e); }
+  return r;
+}; }
 
 </script>
 </body>
