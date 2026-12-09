@@ -24748,6 +24748,22 @@ function buildDialog() {
       h('small', { class: 'note' }, t('Turn the 3D view the way you want it to start, then make the video.')))); } catch (e) { console.warn(e); }
   return r; }; }
 
+// ---- online: no "who are you" page — the name comes from the account (the name the admin gave him in the company,
+// else his Google name, else his e-mail)
+function cloudUserName() {
+  try { if (!CLOUD.on || !CLOUD.me) return '';
+    const cid = CLOUD.ctx && CLOUD.ctx.cid, m = (CLOUD.me.memberships || []).find(x => x.company_id === cid);
+    return ((m && m.name) || CLOUD.me.name || (CLOUD.s && CLOUD.s.name) || CLOUD.me.email || '').trim(); } catch (e) { return ''; }
+}
+function cloudUserSet() { const n = cloudUserName(); if (!n) return false; LS.set('kds.user', n); const L = LS.get('kds.users', []); if (L[0] !== n) LS.set('kds.users', [n, ...L.filter(x => x !== n)].slice(0, 12)); return true; }
+{ const base = flowGo; flowGo = function (step) {
+  if (step === 'user' && cloudUserSet()) step = FLOW.step === 'choose' ? 'start' : 'choose';   // "back" from the projects goes to the start
+  return base.apply(this, [step].concat([].slice.call(arguments, 1))); }; }
+{ const base = stepUser; stepUser = function (box) { if (cloudUserSet()) { setTimeout(() => flowGo('choose'), 0); return; } return base.apply(this, arguments); }; }
+{ const base = stepChoose; stepChoose = function (box) { const r = base.apply(this, arguments);
+  try { if (cloudUserName()) for (const b of box.querySelectorAll('.fnav button')) if (b.textContent.trim() === t('Change user')) b.remove(); } catch (e) {}
+  return r; }; }
+
 </script>
 </body>
 </html>
