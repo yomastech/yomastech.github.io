@@ -1522,6 +1522,48 @@ body.pm-viewonly #catalog>*:not(.ph):not(.sheethead),body.pm-viewonly #catalog .
 @media (max-width:760px){#top .gsearch{order:3;flex:0 0 38px;min-width:38px}#top .gsearch input{padding:5px 0;text-align:center;font-size:16px;color:transparent}#top .gsearch input::placeholder{color:#fff}#top .gsearch:focus-within{position:absolute;inset-inline:8px;top:6px;z-index:8600;flex:none}#top .gsearch:focus-within input{text-align:start;padding:7px 10px;color:#fff}#top .gsearch:focus-within input::placeholder{color:#a8b3bd}#top{position:relative}.gslist{width:100%}}
 .mlibh{margin:14px 0 6px;font-size:14px}
 .plsec{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px;margin:0 0 8px;border:1px solid #99f6e4;background:#f0fdfa;border-radius:8px}.plsec .subh{width:100%;margin:0}.plsec select{flex:1;min-width:140px}.plhl{display:flex;gap:6px;align-items:center;width:100%}
+
+/* 👥 team page */
+#view-team{padding:16px;max-width:1240px;margin:0 auto;box-sizing:border-box}
+.tmhead{display:flex;align-items:center;gap:8px}.tmhead h2{margin:0 0 8px}
+.tmsubs{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 14px}
+.tmtools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}.tmtools input[type=search]{flex:1 1 240px;min-width:180px}.tmtools .grow{flex:1}
+.tmlist{display:flex;flex-direction:column;gap:8px}
+.tmrow{display:grid;grid-template-columns:48px minmax(0,1.5fr) minmax(0,1.2fr) auto auto;gap:12px;align-items:center;padding:10px 12px;border:1px solid #e5e7eb;border-radius:12px;background:#fff;cursor:pointer;transition:box-shadow .15s}
+.tmrow:hover{box-shadow:0 4px 16px rgba(0,0,0,.08)}.tmrow.inactive{opacity:.62}.tmrow.resigned{background:#fff7ed}
+.tmav{width:40px;height:40px;border-radius:50%;background:#0f766e;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;object-fit:cover;flex:none}
+.tmav.big{width:112px;height:112px;font-size:36px}
+.tmwho,.tmmeta{display:flex;flex-direction:column;gap:2px;min-width:0}.tmwho b{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.tmwho small,.tmmeta small{color:#6b7280;overflow-wrap:anywhere}
+.tmadm{font-style:normal;font-size:11px;background:#0f766e;color:#fff;border-radius:6px;padding:1px 6px}.tmyou{color:#6b7280;font-weight:400}
+.tmbadge{font-size:12px;padding:3px 9px;border-radius:999px;background:#ecfdf5;color:#047857;white-space:nowrap}.tmbadge.inactive{background:#f3f4f6;color:#4b5563}.tmbadge.resigned{background:#ffedd5;color:#c2410c}
+.tmacts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.tmwarn{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#fef3c7;border:1px solid #fcd34d;border-radius:10px;padding:8px 12px;margin:0 0 10px}
+.tmprof{width:min(1000px,96vw);max-height:92vh;overflow:auto}
+.tmpgrid{display:grid;grid-template-columns:230px minmax(0,1fr);gap:18px;margin-top:10px}
+.tmside{display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center;border-inline-end:1px solid #e5e7eb;padding-inline-end:14px}
+.tmphoto{display:flex;flex-direction:column;align-items:center;gap:8px}.tmphb{display:flex;flex-direction:column;gap:4px;align-items:center}.tmmail{color:#374151;overflow-wrap:anywhere}
+.tmteam{display:flex;flex-direction:column;gap:6px;width:100%;margin-top:10px;text-align:start}.tmkid{display:flex;align-items:center;gap:8px;text-align:start;padding:4px 6px}.tmkid .tmav{width:28px;height:28px;font-size:11px}
+.tmmain .cggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px 12px}.tmmain .cgf{display:flex;flex-direction:column;gap:4px}.tmmain .cgf.wide{grid-column:1/-1}.tmmain .cgf input,.tmmain .cgf select,.tmmain .cgf textarea{width:100%;box-sizing:border-box}
+.tmchk{display:flex;gap:8px;align-items:center;margin:14px 0 6px}.tmres{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;padding:10px;border:1px dashed #fdba74;border-radius:10px;background:#fff7ed}.tmres.off{display:none}
+.tmpbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid #e5e7eb}
+.tmadd{width:min(760px,96vw)}.tmadd .cggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}.tmadd .cgf{display:flex;flex-direction:column;gap:4px}
+.tmcfg{display:flex;flex-direction:column;gap:6px}.tmcfgrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 10px;border:1px solid #e5e7eb;border-radius:10px;background:#fff}.tmcfgrow input{flex:1 1 200px}
+.tmcfgrow button.on{background:#ccfbf1;border-color:#0f766e}.tmcount{cursor:pointer;color:#0f766e;white-space:nowrap}
+.tmapp{border:1px solid #e5e7eb;border-radius:12px;padding:10px 14px;margin:0 0 10px;background:#fff}.tmapp h4{margin:0 0 8px}
+.tmticks{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 10px}.tmtick{display:inline-flex;gap:6px;align-items:center}
+.tmchart{overflow:auto;padding:8px}.tmchart ul{list-style:none;margin:0;padding-inline-start:26px;border-inline-start:2px solid #99f6e4}.tmchart>ul{border:0;padding:0}
+.tmchart li{margin:6px 0}.tmnode{display:inline-flex;gap:10px;align-items:center;padding:6px 12px 6px 8px;border:1px solid #e5e7eb;border-radius:12px;background:#fff;text-align:start}.tmnode span{display:flex;flex-direction:column}.tmnode small{color:#6b7280}.tmnode.off{opacity:.6}
+.tmptwrap{overflow:auto;max-height:70vh;border:1px solid #e5e7eb;border-radius:10px;background:#fff}
+.tmpt{border-collapse:collapse;font-size:12px;min-width:100%}.tmpt th,.tmpt td{border-bottom:1px solid #f1f5f9;padding:5px 6px;text-align:center;white-space:nowrap}
+.tmpt thead th{position:sticky;top:0;background:#f8fafc;z-index:1;vertical-align:bottom}.tmpt thead th span{writing-mode:vertical-rl;transform:rotate(180deg);display:inline-block;max-height:120px}
+.tmpt tbody th{position:sticky;inset-inline-start:0;background:#fff;text-align:start;z-index:1}.tmpt td.y{color:#047857}.tmpt td.n{color:#b91c1c;background:#fef2f2}.tmpt tr.off{opacity:.55}
+.tmpn{display:flex;gap:8px;align-items:center;border:0;background:none;text-align:start;padding:2px}.tmpn .tmav{width:28px;height:28px;font-size:11px}.tmpn span{display:flex;flex-direction:column}.tmpn small{color:#6b7280}
+.tmfix{width:min(620px,96vw)}.tmfixlist{max-height:50vh;overflow:auto;display:flex;flex-direction:column;gap:6px;margin:8px 0}.tmfixrow{display:flex;gap:8px;align-items:center}.tmfixrow .tmav{width:30px;height:30px;font-size:12px}.tmfixrow select{margin-inline-start:auto;max-width:55%}
+.tmall{display:flex;gap:8px;align-items:center;font-weight:600}
+.tmpj{width:min(720px,96vw)}.tmpjlist{max-height:60vh;overflow:auto}.tmpjrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 4px;border-bottom:1px solid #f1f5f9}.tmpjrow .grow{flex:1}.tmpjrow small{color:#6b7280}.tmown{color:#0f766e;font-style:normal}
+.tmappr{display:block;color:#0f766e;margin-top:2px}
+@media (max-width:760px){#view-team{padding:10px}.tmrow{grid-template-columns:44px minmax(0,1fr);gap:8px}.tmmeta,.tmbadge,.tmacts{grid-column:2}.tmacts{justify-content:flex-start}.tmbadge{justify-self:start}
+  .tmpgrid{grid-template-columns:1fr}.tmside{border:0;padding:0}.tmtools select{flex:1 1 40%}}
 </style>
 </head>
 <body>
@@ -24235,6 +24277,8 @@ const meEmail = () => ((CLOUD.me && CLOUD.me.email) || (CLOUD.s && CLOUD.s.email
 const LOG = { q: [], off: false, timer: 0, tab: null, tabAt: Date.now(), base: null, dtimer: 0 };
 function logAdd(action, detail, extra) {
   if (!logOnline() || LOG.off) return;
+  // the super admin visiting a company leaves no trace in its log
+  if (CLOUD.ctx && CLOUD.ctx.role === 'super') return;
   const d = App.doc;
   LOG.q.push(Object.assign({ company_id: CLOUD.ctx.cid, name: meName(), project: (d && d.id) || null, project_name: (d && d.meta && d.meta.name) || null, page: App.tab || null, action, detail: detail || null }, extra || {}));
   if (LOG.q.length >= 25) logFlush(); else { clearTimeout(LOG.timer); LOG.timer = setTimeout(logFlush, 8000); }
@@ -25221,6 +25265,431 @@ function plSection(it) {
     if (s) { const first = pr.querySelector('details, .fold, .psec'); if (first && first.parentElement) first.parentElement.insertBefore(s, first); else pr.append(s); } } catch (e) { console.warn(e); }
   return r;
 }; }
+
+// =====================================================================
+// 👥 Team & permissions (online, the company admin): the employees and their profiles, departments and job titles
+// (configuration), the direct manager, who approves each request, the org chart and an overview of the permissions.
+// Needs supabase_team.sql (companies.org, members.profile, the approvals of the requests).
+// =====================================================================
+addAR({
+  'Team & permissions': 'الموظفين والصلاحيات', 'Employees': 'الموظفين', 'Departments': 'الأقسام', 'Job titles': 'المسميات الوظيفية', 'Approvals': 'الموافقات', 'Org chart': 'الهيكل التنظيمي',
+  'Permissions overview': 'ملخص الصلاحيات', 'Configuration': 'إعدادات', 'Add an employee': 'إضافة موظف', 'Search by name, e-mail or mobile': 'دوّر بالاسم أو الإيميل أو الموبايل',
+  'Every department': 'كل الأقسام', 'Every title': 'كل المسميات', 'Active employee': 'شغّال', 'Inactive': 'موقوف', 'Resigned': 'استقال', 'Everyone': 'الكل',
+  'Deactivate': 'إيقاف', 'Activate': 'تفعيل', 'Delete': 'مسح', 'Are you sure?': 'متأكد؟', 'Are you sure you want to deactivate {n}? He will not be able to sign in.': 'متأكد إنك عايز توقف {n}؟ مش هيقدر يدخل البرنامج.',
+  'Are you sure you want to activate {n}?': 'متأكد إنك عايز تفعّل {n}؟', 'Are you sure you want to delete {n}? This cannot be undone.': 'متأكد إنك عايز تمسح {n}؟ مفيش رجوع في دي.',
+  'Profile': 'البروفايل', 'Photo': 'الصورة', 'Change the photo': 'غيّر الصورة', 'Remove the photo': 'شيل الصورة', 'Full name': 'الاسم بالكامل', 'Mobile': 'الموبايل', 'Title': 'المسمى الوظيفي', 'Department': 'القسم',
+  'Direct manager': 'المدير المباشر', 'Joining date': 'تاريخ التعيين', 'Resigned': 'استقال', 'Resign date': 'تاريخ الاستقالة', 'Reason': 'السبب', 'Employee code': 'كود الموظف', 'Birth date': 'تاريخ الميلاد',
+  'Address': 'العنوان', 'Emergency contact': 'رقم للطوارئ', 'National ID': 'الرقم القومي', 'Notes': 'ملاحظات', 'Account type': 'نوع الحساب', 'Staff': 'موظف', 'Admin': 'أدمن',
+  'Do you want to deactivate this user?': 'عايز توقف المستخدم ده؟', 'He resigned on {d}.': 'استقال يوم {d}.', 'Yes, deactivate': 'أيوه، وقّفه', 'No, keep him active': 'لا، سيبه شغّال',
+  'General permissions': 'الصلاحيات العامة', 'Permissions per project': 'صلاحيات كل مشروع', 'Copy permissions from…': 'انسخ الصلاحيات من…', 'Give him the permissions of his title': 'إديله صلاحيات المسمى بتاعه',
+  'His team': 'فريقه', 'Nobody reports to him.': 'مفيش حد تابع له.', 'Last activity': 'آخر نشاط', 'Never': 'ولا مرة', 'Member since': 'موجود من',
+  'Add': 'إضافة', 'New department': 'قسم جديد', 'New title': 'مسمى جديد', 'Rename': 'غيّر الاسم', '{n} employees': '{n} موظف', 'No department': 'من غير قسم',
+  'This department has employees': 'القسم ده فيه موظفين', 'Move them to another department first, then delete it.': 'انقلهم لقسم تاني الأول، وبعدين امسحه.',
+  'This title is given to employees': 'المسمى ده متدّي لموظفين', 'Change their title first, then delete it.': 'غيّر المسمى بتاعهم الأول، وبعدين امسحه.',
+  'Move everyone to': 'انقل الكل لـ', 'Delete it now': 'امسحه دلوقتي', 'Saved': 'اتحفظ', 'Permissions of the title': 'صلاحيات المسمى', 'Give these permissions to everyone with this title': 'إدي الصلاحيات دي لكل اللي عندهم المسمى ده',
+  'Every new employee with this title gets these permissions.': 'أي موظف جديد ياخد المسمى ده بياخد الصلاحيات دي.', 'Give {n} employees the permissions of “{t}”?': 'تدي {n} موظف صلاحيات “{t}”؟',
+  'He is the direct manager of these employees': 'هو المدير المباشر للموظفين دول', 'Choose their new manager first.': 'اختار مدير جديد ليهم الأول.',
+  'Who approves each request': 'مين يوافق على كل طلب', 'The direct manager of who asked': 'المدير المباشر للي طلب', 'Any one of them': 'أي واحد منهم', 'All of them': 'كلهم لازم يوافقوا',
+  'The admin can always approve or decline on his own.': 'الأدمن يقدر دايماً يوافق أو يرفض لوحده.', 'Nobody ticked = only the admin.': 'لو مفيش حاجة متعلّم عليها = الأدمن بس.',
+  'Add the job titles first (Job titles).': 'ضيف المسميات الوظيفية الأول (المسميات الوظيفية).', 'Run supabase_team.sql in Supabase first.': 'شغّل supabase_team.sql في Supabase الأول.',
+  'Everything': 'كل حاجة', 'Admins see everything.': 'الأدمن بيشوف كل حاجة.', 'Click a name to change his permissions.': 'دوس على أي اسم عشان تغيّر صلاحياته.', 'Projects': 'المشاريع', 'Prices': 'الأسعار',
+  'Every project': 'كل المشاريع', 'Only his own': 'مشاريعه بس', 'Chosen projects': 'مشاريع مختارة', 'Own rules here': 'صلاحيات خاصة هنا', 'Like his general permissions': 'زي صلاحياته العامة',
+  'No projects saved yet.': 'مفيش مشاريع متسجلة لسه.', 'Copy': 'انسخ', 'Copied. Press Save.': 'اتنسخت. دوس حفظ.', 'Choose': 'اختار',
+  '{n} resigned but can still sign in': '{n} استقالوا ولسه يقدروا يدخلوا', 'Deactivate them': 'وقّفهم', 'Write a correct e-mail.': 'اكتب إيميل صحيح.', 'Sign-in e-mail': 'إيميل الدخول',
+  'He signs in with Google (or a link sent to the e-mail) using this e-mail.': 'بيدخل بجوجل (أو بلينك على الإيميل) بالإيميل ده.', 'The company has reached its users limit ({n}).': 'الشركة وصلت لأقصى عدد مستخدمين ({n}).',
+  'Your approval is saved. Waiting for: {x}': 'موافقتك اتسجلت. مستنيين: {x}', 'Approved by': 'وافق عليه', 'Still needed': 'لسه مستنيين', 'the direct manager': 'المدير المباشر',
+  'Waiting for approval': 'مستني الموافقة', 'You approved. Waiting for the others.': 'إنت وافقت. مستنيين الباقيين.', 'Sent for approval.': 'اتبعت للموافقة.', 'you': 'إنت', 'Main admin': 'الأدمن الرئيسي', 'Cancel': 'إلغاء', 'Save': 'حفظ', 'Close': 'إغلاق',
+  'Open the Team page': 'افتح صفحة الموظفين', 'No employees match.': 'مفيش موظفين بالمواصفات دي.', 'Top of the company': 'أعلى الشركة',
+});
+const TEAM = { co: null, ms: [], last: {}, sub: 'people', q: '', fd: '', ft: '', fs: 'active', err: '', busy: false, at: 0 };
+const teamOn = () => { try { return logOnline() && admAll(); } catch (e) { return false; } };
+const tmMine = () => ((CLOUD.me && CLOUD.me.email) || (CLOUD.s && CLOUD.s.email) || '').toLowerCase();
+const tmOrg = () => { const o = (TEAM.co && TEAM.co.org) || {}; o.depts = o.depts || []; o.titles = o.titles || []; o.approve = o.approve || {}; return o; };
+const tmTitle = id => tmOrg().titles.find(x => x.id === id), tmDept = id => tmOrg().depts.find(x => x.id === id);
+const tmP = m => (m.profile = m.profile || {});
+const tmName = m => (m && (tmP(m).full || m.name || m.email)) || '';
+const tmByEmail = e => TEAM.ms.find(m => (m.email || '').toLowerCase() === (e || '').toLowerCase());
+const tmDeptOf = m => tmP(m).dept || (tmTitle(tmP(m).title) || {}).dept || '';
+const tmErr = e => { const s = String((e && e.message) || e); return /profile|org|approvals|kds_req_can|column/i.test(s) && /exist|schema|find/i.test(s) ? t('Run supabase_team.sql in Supabase first.') : s; };
+const tmDate = s => { if (!s) return ''; try { return new Date(s).toLocaleDateString(App.lang === 'ar' ? 'ar-EG' : 'en-GB'); } catch (e) { return s; } };
+const tmAgo = s => { if (!s) return t('Never'); try { return new Date(s).toLocaleString(App.lang === 'ar' ? 'ar-EG' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return s; } };
+const tmId = () => Math.random().toString(36).slice(2, 10);
+function tmAvatar(m, big) {
+  const p = tmP(m), n = tmName(m), ini = n.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+  return p.photo ? h('img', { class: 'tmav' + (big ? ' big' : ''), src: p.photo, alt: '' }) : h('span', { class: 'tmav' + (big ? ' big' : '') }, ini || '?');
+}
+async function tmConfirm(title, body, label, danger) { return !!(await ask(title, body, [{ label, value: 1, primary: !danger, danger: !!danger }, { label: t('Cancel'), value: 0 }])); }
+
+// ---------- the page in the tabs (admins only)
+(function addTeamView() {
+  const ref = document.getElementById('view-guide'); if (!ref) { setTimeout(addTeamView, 50); return; }
+  if (!document.getElementById('view-team')) ref.parentNode.insertBefore(h('section', { id: 'view-team', class: 'view' }), ref);
+  if (!TABS.some(y => y[0] === 'team')) { const gi = TABS.findIndex(x => x[0] === 'settings'); TABS.splice(gi < 0 ? TABS.length : gi, 0, ['team', 'Team & permissions']); }
+})();
+function teamHide() {
+  const ok = teamOn();
+  for (const b of document.querySelectorAll('#top nav.tabs > button, .u2pop .u2item')) if ((b.textContent || '').trim() === t('Team & permissions')) b.classList.toggle('pm-hid', !ok);
+  if (App.tab === 'team' && !ok) { App.tab = 'design'; setTimeout(renderAll, 0); }
+}
+{ const base = renderAll; renderAll = function () { const r = base.apply(this, arguments); try { teamHide(); if (App.tab === 'team') renderTeamPage(); } catch (e) { console.warn(e); } return r; }; }
+{ const base = renderTop; renderTop = function () { const r = base.apply(this, arguments); try { teamHide(); } catch (e) {} return r; }; }
+document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-u2m=more]')) setTimeout(teamHide, 0); }, true);
+// not one of the "pages he sees" in the permissions
+{ const base = permDialog; permDialog = function () { const keep = TABS.slice(); for (let i = TABS.length - 1; i >= 0; i--) if (TABS[i][0] === 'team') TABS.splice(i, 1);
+  try { return base.apply(this, arguments); } finally { TABS.length = 0; TABS.push(...keep); } }; }
+
+async function teamLoad(force) {
+  if (TEAM.busy || (!force && TEAM.co && Date.now() - TEAM.at < 20000)) return;
+  TEAM.busy = true; TEAM.err = '';
+  try {
+    const cid = CLOUD.ctx.cid;
+    const [co, ms] = await Promise.all([sb('companies?select=id,name,max_users,org&id=eq.' + cid), sb('members?select=*&company_id=eq.' + cid + '&order=created_at')]);
+    TEAM.co = co && co[0]; TEAM.ms = ms || []; TEAM.at = Date.now();
+    if (TEAM.co && !('org' in TEAM.co)) TEAM.err = t('Run supabase_team.sql in Supabase first.');
+    try { const L = await sb('kds_logs?select=email,at&company_id=eq.' + cid + '&order=at.desc&limit=2000') || []; TEAM.last = {}; for (const x of L) { const e = (x.email || '').toLowerCase(); if (!TEAM.last[e]) TEAM.last[e] = x.at; } } catch (e) {}
+  } catch (e) { TEAM.err = tmErr(e); }
+  TEAM.busy = false;
+}
+async function tmSaveOrg(org) {
+  await sb('companies?id=eq.' + CLOUD.ctx.cid, { method: 'PATCH', prefer: 'return=minimal', body: { org } });
+  TEAM.co.org = org; try { CLOUD.ctx.org = org; } catch (e) {}
+}
+async function tmSaveMember(m, body) {
+  await sb('members?id=eq.' + m.id, { method: 'PATCH', prefer: 'return=minimal', body });
+  Object.assign(m, body);
+}
+async function renderTeamPage(force) {
+  const v = $('#view-team'); if (!v) return;
+  if (!teamOn()) { v.textContent = ''; return; }
+  if (!TEAM.co || force) { v.textContent = ''; v.append(h('p', { class: 'note' }, t('Loading…'))); await teamLoad(true); }
+  else teamLoad().then(() => { if (App.tab === 'team' && Date.now() - TEAM.at < 1000) tmDraw(); });
+  tmDraw();
+}
+function tmDraw() {
+  const v = $('#view-team'); if (!v || App.tab !== 'team') return;
+  const keepScroll = v.scrollTop; v.textContent = '';
+  const subs = [['people', '👤 ' + t('Employees')], ['depts', '🏢 ' + t('Departments')], ['titles', '🏷 ' + t('Job titles')], ['approve', '✅ ' + t('Approvals')], ['chart', '🌳 ' + t('Org chart')], ['perms', '🔐 ' + t('Permissions overview')]];
+  v.append(h('div', { class: 'tmhead' }, h('h2', null, '👥 ' + t('Team & permissions')), h('span', { class: 'grow' }), h('button', { type: 'button', class: 'small', onclick: () => renderTeamPage(true) }, '↻')),
+    h('div', { class: 'tmsubs' }, subs.map(([k, l]) => h('button', { type: 'button', class: 'chip' + (TEAM.sub === k ? ' on' : ''), onclick: () => { TEAM.sub = k; tmDraw(); } }, l))));
+  if (TEAM.err) { v.append(h('p', { class: 'cgmsg bad' }, TEAM.err)); if (!TEAM.co) return; }
+  const box = h('div', { class: 'tmbody' }); v.append(box);
+  ({ people: tmPeople, depts: tmDepts, titles: tmTitles, approve: tmApprove, chart: tmChart, perms: tmPermsAll })[TEAM.sub](box);
+  v.scrollTop = keepScroll;
+}
+
+// ---------- employees
+function tmStatus(m) { const p = tmP(m); return p.resigned ? 'resigned' : m.active ? 'active' : 'inactive'; }
+function tmBadge(m) { const s = tmStatus(m); return h('span', { class: 'tmbadge ' + s }, s === 'active' ? '🟢 ' + t('Active employee') : s === 'resigned' ? '🚪 ' + t('Resigned') : '⏸ ' + t('Inactive')); }
+function tmPeople(box) {
+  const org = tmOrg(), mine = tmMine(), max = (TEAM.co && TEAM.co.max_users) || 0;
+  const q = h('input', { type: 'search', placeholder: '🔍 ' + t('Search by name, e-mail or mobile'), value: TEAM.q });
+  const sel = (val, list, all, fn) => { const s = h('select', null, h('option', { value: '' }, all), list.map(x => h('option', { value: x.id, selected: x.id === val || null }, x.name))); s.addEventListener('change', () => fn(s.value)); return s; };
+  const st = h('select', null, [['active', 'Active employee'], ['inactive', 'Inactive'], ['resigned', 'Resigned'], ['', 'Everyone']].map(([k, l]) => h('option', { value: k, selected: TEAM.fs === k || null }, t(l))));
+  st.addEventListener('change', () => { TEAM.fs = st.value; tmDraw(); });
+  const list = h('div', { class: 'tmlist' });
+  const drawList = () => { list.textContent = ''; const s = TEAM.q.trim().toLowerCase();
+    const L = TEAM.ms.filter(m => (!TEAM.fs || tmStatus(m) === TEAM.fs) && (!TEAM.fd || tmDeptOf(m) === TEAM.fd) && (!TEAM.ft || tmP(m).title === TEAM.ft)
+      && (!s || [tmName(m), m.email, tmP(m).mobile, tmP(m).code].join(' ').toLowerCase().includes(s)));
+    if (!L.length) { list.append(h('p', { class: 'note' }, t('No employees match.'))); return; }
+    for (const m of L) list.append(tmRow(m)); };
+  q.addEventListener('input', () => { TEAM.q = q.value; drawList(); });
+  const n = TEAM.ms.length, canAdd = !max || n < max || (CLOUD.ctx && CLOUD.ctx.role === 'super');
+  box.append(h('div', { class: 'tmtools' }, q, sel(TEAM.fd, org.depts, t('Every department'), x => { TEAM.fd = x; tmDraw(); }), sel(TEAM.ft, org.titles, t('Every title'), x => { TEAM.ft = x; tmDraw(); }), st,
+    h('span', { class: 'grow' }), h('small', { class: 'note' }, n + (max ? ' / ' + max : '')),
+    canAdd ? h('button', { type: 'button', class: 'primary', onclick: tmAddDialog }, '+ ' + t('Add an employee')) : h('small', { class: 'cgmsg bad' }, t('The company has reached its users limit ({n}).', { n: max }))));
+  // resigned (the date has come) but still able to sign in
+  const today = new Date().toISOString().slice(0, 10);
+  const late = TEAM.ms.filter(m => m.active && tmP(m).resigned && tmP(m).resignDate && tmP(m).resignDate <= today && (m.email || '').toLowerCase() !== mine);
+  if (late.length) box.append(h('div', { class: 'tmwarn' }, h('span', null, '⚠️ ' + t('{n} resigned but can still sign in', { n: late.length }) + ': ' + late.map(tmName).join('، ')),
+    h('button', { type: 'button', class: 'small danger', onclick: async () => { if (!await tmConfirm(t('Are you sure?'), late.map(tmName).join('، '), t('Deactivate them'), true)) return;
+      try { for (const m of late) await tmSaveMember(m, { active: false }); toast(t('Saved')); tmDraw(); } catch (e) { toast(tmErr(e)); } } }, t('Deactivate them'))));
+  box.append(list); drawList(); setTimeout(() => { if (TEAM.q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }, 0);
+}
+function tmRow(m) {
+  const p = tmP(m), ti = tmTitle(p.title), de = tmDept(tmDeptOf(m)), boss = tmByEmail(p.manager), me = (m.email || '').toLowerCase() === tmMine();
+  const row = h('div', { class: 'tmrow ' + tmStatus(m), role: 'button', tabindex: 0, onclick: e => { if (!e.target.closest('button')) tmProfile(m); } },
+    tmAvatar(m),
+    h('div', { class: 'tmwho' }, h('b', null, tmName(m), me ? h('small', { class: 'tmyou' }, ' (' + t('you') + ')') : null, m.role === 'admin' ? h('em', { class: 'tmadm' }, t('Admin')) : null),
+      h('small', { dir: 'ltr' }, m.email), h('small', null, [ti && ti.name, de && de.name].filter(Boolean).join(' · ') || '—')),
+    h('div', { class: 'tmmeta' }, boss ? h('small', null, '↑ ' + tmName(boss)) : null, p.mobile ? h('small', { dir: 'ltr' }, '📱 ' + p.mobile) : null,
+      h('small', null, '🕒 ' + tmAgo(TEAM.last[(m.email || '').toLowerCase()]))),
+    tmBadge(m),
+    h('div', { class: 'tmacts' },
+      m.role === 'admin' ? h('small', { class: 'note' }, t('Admins see everything.')) : h('button', { type: 'button', class: 'small', onclick: () => permDialog(m, () => tmDraw()) }, '🔐'),
+      me ? null : h('button', { type: 'button', class: 'small', onclick: () => tmToggle(m) }, m.active ? '⏸ ' + t('Deactivate') : '▶ ' + t('Activate')),
+      me ? null : h('button', { type: 'button', class: 'small danger', onclick: () => tmDelete(m) }, '🗑 ' + t('Delete'))));
+  return row;
+}
+async function tmToggle(m, after) {
+  const on = !m.active;
+  if (!await tmConfirm(t('Are you sure?'), t(on ? 'Are you sure you want to activate {n}?' : 'Are you sure you want to deactivate {n}? He will not be able to sign in.', { n: tmName(m) }), t(on ? 'Activate' : 'Deactivate'), !on)) return;
+  try { await tmSaveMember(m, { active: on }); toast(t('Saved')); after ? after() : tmDraw(); } catch (e) { toast(tmErr(e)); }
+}
+// the people under someone must get a new manager before he leaves
+function tmReassign(m, then) {
+  const kids = TEAM.ms.filter(x => (tmP(x).manager || '').toLowerCase() === (m.email || '').toLowerCase());
+  if (!kids.length) return then();
+  const choices = TEAM.ms.filter(x => x !== m && !kids.includes(x));
+  const mk = val => h('select', null, h('option', { value: '' }, '— ' + t('Top of the company')), choices.map(x => h('option', { value: x.email, selected: x.email === val || null }, tmName(x))));
+  const all = mk(tmP(m).manager || ''), rows = kids.map(k => ({ k, s: mk(tmP(m).manager || '') }));
+  all.addEventListener('change', () => rows.forEach(r => { r.s.value = all.value; }));
+  const ov = h('div', { class: 'modal' }, h('div', { class: 'mbox tmfix' }, h('h3', null, '⚠️ ' + t('He is the direct manager of these employees')), h('p', { class: 'note' }, t('Choose their new manager first.')),
+    h('label', { class: 'tmall' }, t('Move everyone to') + ': ', all), h('div', { class: 'tmfixlist' }, rows.map(r => h('div', { class: 'tmfixrow' }, tmAvatar(r.k), h('b', null, tmName(r.k)), r.s))),
+    h('div', { class: 'mbtns' }, h('button', { class: 'primary', onclick: async () => { try { for (const r of rows) await tmSaveMember(r.k, { profile: Object.assign({}, tmP(r.k), { manager: r.s.value || '' }) }); ov.remove(); then(); } catch (e) { toast(tmErr(e)); } } }, t('Save')),
+      h('button', { onclick: () => ov.remove() }, t('Cancel')))));
+  document.body.append(ov);
+}
+async function tmDelete(m, after) {
+  tmReassign(m, async () => {
+    if (!await tmConfirm(t('Are you sure?'), t('Are you sure you want to delete {n}? This cannot be undone.', { n: tmName(m) + ' (' + m.email + ')' }), t('Delete'), true)) return;
+    try { await sb('members?id=eq.' + m.id, { method: 'DELETE', prefer: 'return=minimal' }); TEAM.ms = TEAM.ms.filter(x => x !== m); toast(t('Saved')); after ? after() : tmDraw(); } catch (e) { toast(tmErr(e)); }
+  });
+}
+// the possible direct managers: not himself, and nobody under him
+function tmManagerChoices(m) {
+  const under = new Set(); const walk = e => { for (const x of TEAM.ms) if ((tmP(x).manager || '').toLowerCase() === e && !under.has(x)) { under.add(x); walk((x.email || '').toLowerCase()); } };
+  if (m) walk((m.email || '').toLowerCase());
+  const cur = m && (tmP(m).manager || '').toLowerCase();
+  return TEAM.ms.filter(x => x !== m && !under.has(x) && (x.active || (x.email || '').toLowerCase() === cur));
+}
+function tmField(label, el, wide) { return h('label', { class: 'cgf' + (wide ? ' wide' : '') }, h('span', null, t(label)), el); }
+function tmTitleSel(val) { return h('select', null, h('option', { value: '' }, '—'), tmOrg().titles.map(x => h('option', { value: x.id, selected: x.id === val || null }, x.name + (tmDept(x.dept) ? ' · ' + tmDept(x.dept).name : '')))); }
+function tmDeptSel(val) { return h('select', null, h('option', { value: '' }, '—'), tmOrg().depts.map(x => h('option', { value: x.id, selected: x.id === val || null }, x.name))); }
+function tmMgrSel(m, val) { return h('select', null, h('option', { value: '' }, '— ' + t('Top of the company')), tmManagerChoices(m).map(x => h('option', { value: x.email, selected: (x.email || '').toLowerCase() === (val || '').toLowerCase() || null }, tmName(x) + ((tmTitle(tmP(x).title) || {}).name ? ' · ' + tmTitle(tmP(x).title).name : '')))); }
+function tmAddDialog() {
+  const em = h('input', { type: 'email', dir: 'ltr', placeholder: 'name@gmail.com' }), nm = h('input'), mob = h('input', { dir: 'ltr', type: 'tel' }), ti = tmTitleSel(''), mg = tmMgrSel(null, ''), jd = h('input', { type: 'date', value: new Date().toISOString().slice(0, 10) });
+  const role = h('select', null, h('option', { value: 'staff' }, t('Staff')), h('option', { value: 'admin' }, t('Admin')));
+  const ov = h('div', { class: 'modal', onclick: e => { if (e.target === ov) ov.remove(); } }, h('div', { class: 'mbox tmadd' }, h('h3', null, '+ ' + t('Add an employee')),
+    h('div', { class: 'cggrid' }, tmField('Sign-in e-mail', em), tmField('Full name', nm), tmField('Mobile', mob), tmField('Title', ti), tmField('Direct manager', mg), tmField('Joining date', jd), tmField('Account type', role)),
+    h('p', { class: 'note tight' }, t('He signs in with Google (or a link sent to the e-mail) using this e-mail.')),
+    h('div', { class: 'mbtns' }, h('button', { class: 'primary', onclick: async () => {
+      const e = em.value.trim().toLowerCase(); if (!/^\S+@\S+\.\S+$/.test(e)) { toast(t('Write a correct e-mail.')); return; }
+      const tt = tmTitle(ti.value), profile = { full: nm.value.trim(), mobile: mob.value.trim(), title: ti.value, dept: (tt && tt.dept) || '', manager: mg.value, joined: jd.value };
+      const body = { company_id: CLOUD.ctx.cid, email: e, name: nm.value.trim(), role: role.value, profile };
+      if (role.value !== 'admin' && tt && tt.perms) body.perms = JSON.parse(JSON.stringify(tt.perms));
+      try { const r = await sb('members', { method: 'POST', prefer: 'return=representation', body }); ov.remove(); const m = (r && r[0]) || Object.assign({ active: true }, body); TEAM.ms.push(m); toast(t('Saved')); tmDraw(); tmProfile(m); }
+      catch (er) { toast(tmErr(er)); } } }, t('Add')), h('button', { onclick: () => ov.remove() }, t('Cancel')))));
+  document.body.append(ov); em.focus();
+}
+// ---------- the profile of one employee
+function tmProfile(m) {
+  const P = JSON.parse(JSON.stringify(tmP(m))), me = (m.email || '').toLowerCase() === tmMine();
+  const inp = (k, o = {}) => { const i = h(o.tag || 'input', Object.assign({ value: P[k] || '' }, o.attrs || {})); if (o.tag === 'textarea') i.value = P[k] || ''; i.addEventListener('input', () => { P[k] = i.value; }); return i; };
+  const photo = h('div', { class: 'tmphoto' }); const drawPhoto = () => { photo.textContent = ''; photo.append(tmAvatar({ profile: P, email: m.email, name: P.full || m.name }, true),
+    h('div', { class: 'tmphb' }, h('button', { type: 'button', class: 'small', onclick: () => { const i = h('input', { type: 'file', accept: 'image/*' }); i.onchange = async () => { const f = i.files[0]; if (!f) return; try { P.photo = await readImage(f, 320, 'image/jpeg'); drawPhoto(); } catch (e) { toast(String(e.message || e)); } }; i.click(); } }, '📷 ' + t('Change the photo')),
+      P.photo ? h('button', { type: 'button', class: 'small linkbtn', onclick: () => { delete P.photo; drawPhoto(); } }, t('Remove the photo')) : null)); };
+  drawPhoto();
+  const full = inp('full', { attrs: { placeholder: m.name || '' } }); if (!P.full && m.name) { full.value = m.name; P.full = m.name; }
+  const ti = tmTitleSel(P.title), de = tmDeptSel(P.dept || tmDeptOf(m)), mg = tmMgrSel(m, P.manager);
+  ti.addEventListener('change', () => { P.title = ti.value; const tt = tmTitle(ti.value); if (tt && tt.dept) { de.value = tt.dept; P.dept = tt.dept; } });
+  de.addEventListener('change', () => { P.dept = de.value; }); mg.addEventListener('change', () => { P.manager = mg.value; });
+  let role = m.role; const roleSel = h('select', { disabled: me || null }, h('option', { value: 'staff', selected: m.role !== 'admin' || null }, t('Staff')), h('option', { value: 'admin', selected: m.role === 'admin' || null }, t('Admin')));
+  roleSel.addEventListener('change', () => { role = roleSel.value; });
+  // resigned: the date appears; a date asks to stop him
+  let deact = null; const rdate = inp('resignDate', { attrs: { type: 'date' } }), rwhy = inp('resignWhy');
+  const rbox = h('div', { class: 'tmres' + (P.resigned ? '' : ' off') }, tmField('Resign date', rdate), tmField('Reason', rwhy));
+  const rchk = h('input', { type: 'checkbox', checked: P.resigned || null }); rchk.addEventListener('change', () => { P.resigned = rchk.checked; rbox.classList.toggle('off', !rchk.checked); if (!rchk.checked) { deact = null; } });
+  let asked = ''; rdate.addEventListener('change', async () => { P.resignDate = rdate.value; if (rdate.value && m.active && !me && asked !== rdate.value) { asked = rdate.value; const v = await ask(t('Do you want to deactivate this user?'), t('He resigned on {d}.', { d: tmDate(rdate.value) }), [{ label: t('Yes, deactivate'), value: 1, danger: true }, { label: t('No, keep him active'), value: 0 }]); deact = v === 1; } });
+  const kids = TEAM.ms.filter(x => (tmP(x).manager || '').toLowerCase() === (m.email || '').toLowerCase());
+  const save = async () => {
+    const body = { name: (P.full || '').trim() || m.name, profile: P };
+    if (!me && role !== m.role) body.role = role;
+    if (deact === true) body.active = false;
+    const oldTitle = tmP(m).title, tt = tmTitle(P.title);
+    try { await tmSaveMember(m, body); toast(t('Saved'));
+      if (P.title && P.title !== oldTitle && tt && tt.perms && (body.role || m.role) !== 'admin' && await tmConfirm(t('Give him the permissions of his title'), '“' + tt.name + '”', t('Give him the permissions of his title')))
+        await tmSaveMember(m, { perms: JSON.parse(JSON.stringify(tt.perms)) });
+      ov.remove(); tmDraw(); } catch (e) { toast(tmErr(e)); } };
+  const tt0 = tmTitle(P.title);
+  const ov = h('div', { class: 'modal', onclick: e => { if (e.target === ov) ov.remove(); } }, h('div', { class: 'mbox tmprof' },
+    h('div', { class: 'cgrow' }, h('h3', null, '👤 ' + t('Profile') + ': ' + tmName(m)), h('span', { class: 'grow' }), tmBadge(m), h('button', { class: 'small', onclick: () => ov.remove() }, '✕')),
+    h('div', { class: 'tmpgrid' },
+      h('div', { class: 'tmside' }, photo, h('small', { dir: 'ltr', class: 'tmmail' }, m.email),
+        h('small', null, t('Member since') + ': ' + tmDate(m.created_at)), h('small', null, t('Last activity') + ': ' + tmAgo(TEAM.last[(m.email || '').toLowerCase()])),
+        h('div', { class: 'tmteam' }, h('b', null, '🌿 ' + t('His team')), kids.length ? kids.map(k => h('button', { type: 'button', class: 'tmkid', onclick: () => { ov.remove(); tmProfile(k); } }, tmAvatar(k), tmName(k))) : h('small', { class: 'note' }, t('Nobody reports to him.')))),
+      h('div', { class: 'tmmain' },
+        h('div', { class: 'cggrid' }, tmField('Full name', full), tmField('Mobile', inp('mobile', { attrs: { dir: 'ltr', type: 'tel' } })), tmField('Title', ti), tmField('Department', de), tmField('Direct manager', mg),
+          tmField('Joining date', inp('joined', { attrs: { type: 'date' } })), tmField('Account type', roleSel), tmField('Employee code', inp('code')), tmField('Birth date', inp('birth', { attrs: { type: 'date' } })),
+          tmField('National ID', inp('nid', { attrs: { dir: 'ltr' } })), tmField('Emergency contact', inp('emergency', { attrs: { dir: 'ltr' } })), tmField('Address', inp('address'), true), tmField('Notes', inp('notes', { tag: 'textarea', attrs: { rows: 3 } }), true)),
+        h('label', { class: 'tmchk' }, rchk, h('b', null, '🚪 ' + t('Resigned'))), rbox,
+        m.role === 'admin' ? h('p', { class: 'note' }, '🔐 ' + t('Admins see everything.')) : h('div', { class: 'tmpbtns' },
+          h('button', { type: 'button', onclick: () => permDialog(m, () => {}) }, '🔐 ' + t('General permissions')),
+          h('button', { type: 'button', onclick: () => tmProjPerms(m) }, '📁 ' + t('Permissions per project')),
+          h('button', { type: 'button', onclick: () => tmCopyPerms(m) }, '⧉ ' + t('Copy permissions from…')),
+          tt0 && tt0.perms ? h('button', { type: 'button', onclick: async () => { if (!await tmConfirm(t('Give him the permissions of his title'), '“' + tt0.name + '”', t('Save'))) return; try { await tmSaveMember(m, { perms: JSON.parse(JSON.stringify(tt0.perms)) }); toast(t('Saved')); } catch (e) { toast(tmErr(e)); } } }, '🏷 ' + t('Give him the permissions of his title')) : null))),
+    h('div', { class: 'mbtns' }, h('button', { class: 'primary', onclick: save }, t('Save')),
+      me ? null : h('button', { onclick: () => tmToggle(m, () => { ov.remove(); tmDraw(); }) }, m.active ? '⏸ ' + t('Deactivate') : '▶ ' + t('Activate')),
+      me ? null : h('button', { class: 'danger', onclick: () => tmDelete(m, () => { ov.remove(); tmDraw(); }) }, '🗑 ' + t('Delete')),
+      h('button', { onclick: () => ov.remove() }, t('Close')))));
+  document.body.append(ov);
+}
+async function tmProjPerms(m) {
+  let idx = []; try { idx = await permIndexOf(CLOUD.ctx.cid); } catch (e) { idx = LS.get('kds.index', []) || []; }
+  const P = JSON.parse(JSON.stringify(m.perms || {}));
+  const list = h('div', { class: 'tmpjlist' });
+  const draw = () => { list.textContent = '';
+    if (!idx.length) { list.append(h('p', { class: 'note' }, t('No projects saved yet.'))); return; }
+    for (const x of idx) { const own = !!(P.pp && P.pp[x.id]);
+      list.append(h('div', { class: 'tmpjrow' }, h('b', null, x.name || x.id), h('small', null, [x.customer, x.designer].filter(Boolean).join(' · ')), h('span', { class: 'grow' }),
+        h('em', { class: own ? 'tmown' : 'note' }, own ? '⚙ ' + t('Own rules here') : t('Like his general permissions')),
+        h('button', { type: 'button', class: 'small', onclick: () => permProjDialog(m, P, x, async () => { await tmSaveMember(m, { perms: P }); toast(t('Saved')); draw(); }, true) }, '⚙'),
+        own ? h('button', { type: 'button', class: 'small linkbtn', onclick: async () => { delete P.pp[x.id]; try { await tmSaveMember(m, { perms: P }); draw(); } catch (e) { toast(tmErr(e)); } } }, '↺') : null)); } };
+  draw();
+  const ov = h('div', { class: 'modal', onclick: e => { if (e.target === ov) ov.remove(); } }, h('div', { class: 'mbox tmpj' }, h('h3', null, '📁 ' + t('Permissions per project') + ': ' + tmName(m)), list,
+    h('div', { class: 'mbtns' }, h('button', { onclick: () => ov.remove() }, t('Close')))));
+  document.body.append(ov);
+}
+function tmCopyPerms(m) {
+  const src = TEAM.ms.filter(x => x !== m && x.role !== 'admin');
+  const s = h('select', null, src.map(x => h('option', { value: x.id }, tmName(x) + ((tmTitle(tmP(x).title) || {}).name ? ' · ' + tmTitle(tmP(x).title).name : ''))));
+  const ov = h('div', { class: 'modal', onclick: e => { if (e.target === ov) ov.remove(); } }, h('div', { class: 'mbox' }, h('h3', null, '⧉ ' + t('Copy permissions from…')), s,
+    h('div', { class: 'mbtns' }, h('button', { class: 'primary', onclick: async () => { const x = src.find(y => y.id === s.value); if (!x) return;
+      if (!await tmConfirm(t('Are you sure?'), tmName(x) + ' → ' + tmName(m), t('Copy'))) return;
+      try { await tmSaveMember(m, { perms: JSON.parse(JSON.stringify(x.perms || {})) }); ov.remove(); toast(t('Saved')); } catch (e) { toast(tmErr(e)); } } }, t('Copy')), h('button', { onclick: () => ov.remove() }, t('Cancel')))));
+  document.body.append(ov);
+}
+
+// ---------- configuration: departments and job titles
+function tmConfigList(box, kind) {
+  const org = JSON.parse(JSON.stringify(tmOrg())), arr = kind === 'dept' ? org.depts : org.titles;
+  const users = x => TEAM.ms.filter(m => kind === 'dept' ? tmDeptOf(m) === x.id : tmP(m).title === x.id);
+  const save = async () => { try { await tmSaveOrg(org); toast(t('Saved')); tmDraw(); } catch (e) { toast(tmErr(e)); } };
+  const nm = h('input', { placeholder: t(kind === 'dept' ? 'New department' : 'New title') }), dsel = kind === 'title' ? tmDeptSel('') : null;
+  const add = () => { const n = nm.value.trim(); if (!n) return; arr.push(kind === 'dept' ? { id: tmId(), name: n } : { id: tmId(), name: n, dept: dsel.value }); save(); };
+  nm.addEventListener('keydown', e => { if (e.key === 'Enter') add(); });
+  box.append(h('p', { class: 'note' }, '⚙ ' + t('Configuration')), h('div', { class: 'tmtools' }, nm, dsel, h('button', { type: 'button', class: 'primary', onclick: add }, '+ ' + t('Add'))));
+  if (kind === 'title' && !org.depts.length) box.append(h('p', { class: 'note' }, '🏢 ' + t('Departments') + ': —'));
+  const list = h('div', { class: 'tmcfg' });
+  arr.forEach((x, i) => { const n = users(x).length, ren = h('input', { value: x.name }); ren.addEventListener('change', () => { const v = ren.value.trim(); if (v && v !== x.name) { x.name = v; save(); } });
+    const ds = kind === 'title' ? tmDeptSel(x.dept) : null; if (ds) ds.addEventListener('change', () => { x.dept = ds.value; save(); });
+    list.append(h('div', { class: 'tmcfgrow' }, ren, ds, h('small', { class: 'tmcount', onclick: () => { TEAM.sub = 'people'; TEAM.fs = ''; if (kind === 'dept') { TEAM.fd = x.id; TEAM.ft = ''; } else { TEAM.ft = x.id; TEAM.fd = ''; } tmDraw(); } }, '👤 ' + t('{n} employees', { n })),
+      kind === 'title' ? h('button', { type: 'button', class: 'small' + (x.perms ? ' on' : ''), onclick: () => tmTitlePerms(org, x, save) }, '🔐 ' + t('Permissions of the title')) : null,
+      h('button', { type: 'button', class: 'small', disabled: i === 0 || null, onclick: () => { arr.splice(i - 1, 0, arr.splice(i, 1)[0]); save(); } }, '↑'),
+      h('button', { type: 'button', class: 'small danger', onclick: () => tmCfgDelete(kind, org, arr, x, users(x), save) }, '🗑'))); });
+  box.append(list);
+}
+function tmDepts(box) { tmConfigList(box, 'dept'); }
+function tmTitles(box) { tmConfigList(box, 'title'); }
+// deleting: nobody may still have it; else they are shown, to be given another one first
+async function tmCfgDelete(kind, org, arr, x, used, save) {
+  const isD = kind === 'dept';
+  if (!used.length) { if (!await tmConfirm(t('Are you sure?'), '“' + x.name + '”', t('Delete'), true)) return; arr.splice(arr.indexOf(x), 1); save(); return; }
+  const others = arr.filter(y => y !== x), mk = () => h('select', null, h('option', { value: '' }, '—'), others.map(y => h('option', { value: y.id }, y.name)));
+  const all = mk(), rows = used.map(m => ({ m, s: mk() })); all.addEventListener('change', () => rows.forEach(r => { r.s.value = all.value; }));
+  const ov = h('div', { class: 'modal' }, h('div', { class: 'mbox tmfix' }, h('h3', null, '⚠️ ' + t(isD ? 'This department has employees' : 'This title is given to employees') + ': ' + x.name),
+    h('p', { class: 'note' }, t(isD ? 'Move them to another department first, then delete it.' : 'Change their title first, then delete it.')),
+    h('label', { class: 'tmall' }, t('Move everyone to') + ': ', all),
+    h('div', { class: 'tmfixlist' }, rows.map(r => h('div', { class: 'tmfixrow' }, tmAvatar(r.m), h('b', null, tmName(r.m)), r.s))),
+    h('div', { class: 'mbtns' }, h('button', { class: 'danger', onclick: async () => {
+      try { for (const r of rows) { const p = Object.assign({}, tmP(r.m)); if (isD) p.dept = r.s.value; else { p.title = r.s.value; const nt = others.find(y => y.id === r.s.value); if (nt && nt.dept) p.dept = nt.dept; } await tmSaveMember(r.m, { profile: p }); }
+        // the titles of a deleted department stay, without a department
+        if (isD) for (const tt of org.titles) if (tt.dept === x.id) tt.dept = '';
+        arr.splice(arr.indexOf(x), 1); ov.remove(); save(); } catch (e) { toast(tmErr(e)); } } }, t('Delete it now')),
+      h('button', { onclick: () => ov.remove() }, t('Cancel')))));
+  document.body.append(ov);
+}
+// the permissions that come with a title (for new employees, or given to everyone who has it)
+function tmTitlePerms(org, x, save) {
+  const m2 = { id: 'title-' + x.id, email: x.name, name: t('Permissions of the title') + ': ' + x.name, perms: JSON.parse(JSON.stringify(x.perms || {})),
+    __onSave: async Q => { x.perms = Q; await save();
+      const have = TEAM.ms.filter(m => tmP(m).title === x.id && m.role !== 'admin');
+      if (have.length && await tmConfirm(t('Give these permissions to everyone with this title'), t('Give {n} employees the permissions of “{t}”?', { n: have.length, t: x.name }), t('Save'))) {
+        try { for (const m of have) await tmSaveMember(m, { perms: JSON.parse(JSON.stringify(Q)) }); toast(t('Saved')); } catch (e) { toast(tmErr(e)); } } } };
+  permDialog(m2);
+  setTimeout(() => { const b = document.querySelector('.pmbox h3'); if (b) b.after(h('p', { class: 'note' }, t('Every new employee with this title gets these permissions.'))); }, 0);
+}
+
+// ---------- who approves each request
+function tmApprove(box) {
+  const org = JSON.parse(JSON.stringify(tmOrg()));
+  box.append(h('p', { class: 'note' }, '✅ ' + t('Who approves each request') + ' — ' + t('The admin can always approve or decline on his own.') + ' ' + t('Nobody ticked = only the admin.')));
+  if (!org.titles.length) box.append(h('p', { class: 'cgmsg' }, t('Add the job titles first (Job titles).')));
+  for (const k of ['done', 'cancelled', 'revision', 'open']) {
+    const R = org.approve[k] = Object.assign({ titles: [], manager: false, mode: 'any' }, org.approve[k] || {});
+    const tick = (on, fn, label) => { const c = h('input', { type: 'checkbox', checked: on || null }); c.addEventListener('change', () => fn(c.checked)); return h('label', { class: 'tmtick' }, c, h('span', null, label)); };
+    const seg = h('div', { class: 'seg fin' }, [['any', 'Any one of them'], ['all', 'All of them']].map(([v, l]) => h('button', { type: 'button', class: R.mode === v ? 'on' : '', onclick: e => { R.mode = v; seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === e.currentTarget)); } }, t(l))));
+    box.append(h('div', { class: 'tmapp' }, h('h4', null, k === 'open' ? STATE_K.open[0] + ' ' + t(STATE_K.open[1]) : stateLbl(k)),
+      h('div', { class: 'tmticks' }, tick(R.manager, v => { R.manager = v; }, '👤 ' + t('The direct manager of who asked')),
+        org.titles.map(x => tick(R.titles.includes(x.id), v => { R.titles = R.titles.filter(y => y !== x.id); if (v) R.titles.push(x.id); }, '🏷 ' + x.name))), seg));
+  }
+  box.append(h('div', { class: 'mbtns' }, h('button', { class: 'primary', onclick: async () => { try { await tmSaveOrg(org); toast(t('Saved')); } catch (e) { toast(tmErr(e)); } } }, t('Save'))));
+}
+
+// ---------- org chart
+function tmChart(box) {
+  const act = TEAM.ms.filter(m => tmStatus(m) !== 'resigned');
+  const has = e => act.some(x => (x.email || '').toLowerCase() === (e || '').toLowerCase());
+  const kids = m => act.filter(x => (tmP(x).manager || '').toLowerCase() === (m.email || '').toLowerCase());
+  const node = (m, seen) => { if (seen.has(m)) return null; seen.add(m); const k = kids(m);
+    return h('li', null, h('button', { type: 'button', class: 'tmnode' + (m.active ? '' : ' off'), onclick: () => tmProfile(m) }, tmAvatar(m), h('span', null, h('b', null, tmName(m)), h('small', null, (tmTitle(tmP(m).title) || {}).name || (m.role === 'admin' ? t('Admin') : '')))),
+      k.length ? h('ul', null, k.map(x => node(x, seen))) : null); };
+  const roots = act.filter(m => !tmP(m).manager || !has(tmP(m).manager)), seen = new Set();
+  box.append(h('div', { class: 'tmchart' }, h('ul', null, roots.map(m => node(m, seen)))));
+}
+
+// ---------- what each one may do, all on one page
+function tmPermsAll(box) {
+  const tabs = TABS.filter(x => !['guide', 'team', 'logs', 'analysis'].includes(x[0]));
+  box.append(h('p', { class: 'note' }, t('Click a name to change his permissions.')));
+  const yes = v => v ? '✓' : '✗';
+  const tbl = h('table', { class: 'tmpt' }, h('thead', null, h('tr', null, h('th', null, ''), tabs.map(([, l]) => h('th', null, h('span', null, t(l)))), h('th', null, h('span', null, t('Prices'))), h('th', null, h('span', null, t('Projects'))))),
+    h('tbody', null, TEAM.ms.filter(m => tmStatus(m) !== 'resigned').map(m => { const P = m.perms || {}, adm = m.role === 'admin';
+      const tab = k => adm || !P.tabs || P.tabs[k] !== false, sub = (g, k) => adm || !P.sub || !P.sub[g] || P.sub[g][k] !== false;
+      const pm = adm ? 'all' : (P.projects && P.projects.mode) || 'all';
+      return h('tr', { class: m.active ? '' : 'off' }, h('th', null, h('button', { type: 'button', class: 'tmpn', onclick: () => adm ? tmProfile(m) : permDialog(m, () => tmDraw()) }, tmAvatar(m), h('span', null, tmName(m), h('small', null, adm ? t('Admin') : (tmTitle(tmP(m).title) || {}).name || '')))),
+        tabs.map(([k]) => h('td', { class: tab(k) ? 'y' : 'n' }, yes(tab(k)))), h('td', { class: sub('money', 'prices') ? 'y' : 'n' }, yes(sub('money', 'prices'))),
+        h('td', null, t(pm === 'own' ? 'Only his own' : pm === 'pick' ? 'Chosen projects' : 'Every project'))); })));
+  box.append(h('div', { class: 'tmptwrap' }, tbl));
+}
+
+// ---------- the old company panel: a way to the page
+{ const base = cloudCompanyPanel; cloudCompanyPanel = async function () {
+  const r = await base.apply(this, arguments);
+  try { if (admAll()) { const h3 = [...document.querySelectorAll('.cgpanel .cgcard h3')].find(x => /Users|المستخدمين/.test(x.textContent)); if (h3 && !h3.querySelector('.tmgo')) h3.append(' ', h('button', { type: 'button', class: 'small primary tmgo', onclick: () => { h3.closest('.modal')?.remove(); App.tab = 'team'; renderAll(); } }, '👥 ' + t('Open the Team page'))); } } catch (e) {}
+  return r;
+}; }
+
+// ---------- the requests: also the job titles / the direct manager chosen in Approvals answer them
+{ const base = reqPoll; reqPoll = async function () {
+  const r = await base.apply(this, arguments);
+  try { if (logOnline() && !REQ.off && !admAll()) { REQ.pend = await sb('kds_requests?select=*&company_id=eq.' + CLOUD.ctx.cid + '&status=eq.pending&by_email=neq.' + encodeURIComponent(meEmail()) + '&order=at.desc') || []; admBar(); } } catch (e) {}
+  return r;
+}; }
+{ const base = admBar; admBar = function () {
+  const r = base.apply(this, arguments);
+  try { const bar = $('#admbar'); if (bar && logOnline() && !admAll() && REQ.pend.length && !bar.querySelector('.reqbell')) bar.prepend(h('button', { type: 'button', class: 'small reqbell on', title: t('Requests'), onclick: reqPanel }, '🔔 ' + REQ.pend.length)); } catch (e) {}
+  return r;
+}; }
+{ const base = reqDecide; reqDecide = async function (r, ok) {
+  if (admAll() || !ok) return base.apply(this, arguments);
+  // an approver who is not the admin: the server checks him, records his approval, and sets the status when it is complete
+  try { const st = await sb('rpc/kds_req_decide', { method: 'POST', body: { rid: r.id, ok: true, why: null } });
+    if (st === 'partial') toast(t('Your approval is saved. Waiting for: {x}', { x: tmNeeded(r).join('، ') || '…' }));
+    else toast(st === 'approved' ? t('Approved.') : t('Answered before.'));
+    logAdd('decide', { ok: true, kind: r.kind, by: r.by_email, step: st }, { project: r.project, project_name: r.project_name });
+    if (st === 'approved') try { syncNow(); } catch (e) {}
+  } catch (e) { toast(tmErr(e)); }
+  await reqPoll(); const p = document.querySelector('.reqpanel'); if (p) { p.closest('.modal')?.remove(); reqPanel(); }
+}; }
+// what a request still needs (in "all" mode)
+function tmNeeded(r) {
+  const org = (CLOUD.ctx && CLOUD.ctx.org) || (TEAM.co && TEAM.co.org) || {}, R = (org.approve || {})[r.kind]; if (!R || R.mode !== 'all') return [];
+  const ap = r.approvals || [], out = [];
+  for (const id of R.titles || []) if (!ap.some(a => a.title === id)) out.push(((org.titles || []).find(x => x.id === id) || {}).name || id);
+  if (R.manager && !ap.some(a => a.mgr)) out.push(t('the direct manager'));
+  return out;
+}
+{ const base = reqPanel; reqPanel = async function () {
+  const r = await base.apply(this, arguments);
+  try { const rows = [...document.querySelectorAll('.reqpanel .reqlist')][0]; if (rows) [...rows.children].forEach((row, i) => { const q = REQ.pend[i]; if (!q) return; const ap = q.approvals || [], need = tmNeeded(q);
+      if (ap.some(a => (a.by || '').toLowerCase() === meEmail())) { const ac = row.querySelector('.reqacts'); if (ac) { ac.textContent = ''; ac.append(h('small', { class: 'tmappr' }, '✓ ' + t('You approved. Waiting for the others.'))); } }
+      if (ap.length || need.length) row.firstElementChild.append(h('small', { class: 'tmappr' }, (ap.length ? '✓ ' + t('Approved by') + ': ' + ap.map(a => a.name || a.by).join('، ') : '') + (need.length ? (ap.length ? ' · ' : '') + '⏳ ' + t('Still needed') + ': ' + need.join('، ') : ''))); }); } catch (e) {}
+  return r;
+}; }
+// the company's approvals rules are known to everyone in it (for "still needed")
+{ const base = cloudOpen; cloudOpen = function () { const r = base.apply(this, arguments);
+  setTimeout(async () => { try { if (!logOnline()) return; const co = await sb('companies?select=org&id=eq.' + CLOUD.ctx.cid); if (co && co[0]) CLOUD.ctx.org = co[0].org || {}; } catch (e) {} }, 3000);
+  return r; }; }
 
 </script>
 </body>
