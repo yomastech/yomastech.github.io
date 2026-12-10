@@ -1564,6 +1564,15 @@ body.pm-viewonly #catalog>*:not(.ph):not(.sheethead),body.pm-viewonly #catalog .
 .tmappr{display:block;color:#0f766e;margin-top:2px}
 @media (max-width:760px){#view-team{padding:10px}.tmrow{grid-template-columns:44px minmax(0,1fr);gap:8px}.tmmeta,.tmbadge,.tmacts{grid-column:2}.tmacts{justify-content:flex-start}.tmbadge{justify-self:start}
   .tmpgrid{grid-template-columns:1fr}.tmside{border:0;padding:0}.tmtools select{flex:1 1 40%}}
+
+/* wall bands + show hidden */
+.bands{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.bandcard{border:1px solid #e5e7eb;border-radius:10px;padding:8px;background:#fafaf9;display:flex;flex-direction:column;gap:6px}
+.bandh{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.bandh .grow{flex:1}
+.bandsw{width:26px;height:18px;border-radius:4px;border:1px solid #d1d5db;background-size:cover;background-position:center}
+.bandwarn{color:#b45309}
+.showhid{position:absolute;top:10px;inset-inline-start:50%;transform:translateX(-50%);z-index:6;background:#0f766e;color:#fff;border:0;border-radius:999px;padding:7px 14px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer}
+[dir=rtl] .showhid{transform:translateX(50%)}
 </style>
 </head>
 <body>
@@ -6313,15 +6322,15 @@ function buildScene(B, opts = {}) {
         const ga = G.sub(ia, G.mul(wl.n, wl.thk * .45)), gb = G.sub(ib, G.mul(wl.n, wl.thk * .45)), gc = G.sub(ib, G.mul(wl.n, wl.thk * .55)), gd = G.sub(ia, G.mul(wl.n, wl.thk * .55));
         prism(out, [ga, gb, gc, gd], y0, y1, '#9cc3d5', 'wall:' + wl.i, { alpha: .35 });
       } else {
-        // split the piece at the tiled band so only the band carries the tile texture
-        const b0 = wf.mode === 'tiles' ? clamp(wf.from || 0, 0, wl.h) : 0, b1 = wf.mode === 'tiles' ? clamp(wf.to > 0 ? wf.to : wl.h, b0, wl.h) : 0;
-        const cuts = [y0, ...[b0, b1].filter(z => z > y0 + 0.5 && z < y1 - 0.5), y1].sort((p, q) => p - q);
+        // split the piece at the tiled bands so each band carries its own tiles (see wallSegs)
+        const segs = wallSegs(wf, wl);
+        const cuts = [...new Set([y0, ...segs.flatMap(g => [g.z0, g.z1]).filter(z => z > y0 + 0.5 && z < y1 - 0.5), y1])].sort((p, q) => p - q);
         for (let k = 0; k < cuts.length - 1; k++) {
-          const z0 = cuts[k], z1 = cuts[k + 1], mid = (z0 + z1) / 2;
-          const tiled = wf.mode === 'tiles' && mid > b0 && mid < b1;
-          prism(out, [ia, ib, ob, oa], z0, z1, tiled ? (wf.img ? wf.groutColor : wf.tileColor) : wcol, 'wall:' + wl.i, {
+          const z0 = cuts[k], z1 = cuts[k + 1], mid = (z0 + z1) / 2, g = segs.find(x => mid > x.z0 && mid < x.z1), n0 = out.length;
+          prism(out, [ia, ib, ob, oa], z0, z1, g ? g.color : wcol, 'wall:' + wl.i, {
             split: 700, topColor: cut ? '#7d838b' : '#c9c4ba', skipBottom: k > 0, skipTop: k < cuts.length - 2,
-            tex: tiled ? { kind: 'wall', a: wl.a, e: wl.e } : null });
+            tex: g ? g.tex : null });
+          if (g && g.uvMap) for (let i = n0; i < out.length; i++) if (out[i].tex) out[i].uvMap = g.uvMap;
         }
       }
     }
@@ -7245,7 +7254,7 @@ function glMesh(B, photo) {
     let texId = 0;
     if (f.tex && f.tex.kind === 'wall' && wallTex) texId = 2;
     else if (f.tex && f.tex.kind === 'model' && f.muv && !f.alpha && modelTexReady(f.tex.img)) { const sl = slotOf(f.tex); if (sl >= 0) texId = 3 + sl; }
-    else if (f.tex && f.tex.kind === 'mat' && !f.alpha && tileCanvas(matFin(f.tex))) { const sl = slotOf(f.tex); if (sl >= 0) texId = 3 + sl; }
+    else if (f.tex && (f.tex.kind === 'mat' || f.tex.kind === 'band') && !f.alpha && tileCanvas(matFin(f.tex))) { const sl = slotOf(f.tex); if (sl >= 0) texId = 3 + sl; }
     const uv = (p, vi) => { if (!texId) return [0, 0]; if (f.muv && f.tex && f.tex.kind === 'model') return f.muv[vi]; const q = faceUV(f, p); return [q.x, q.y]; };
     const P = f.pts;
     for (let i = 1; i < P.length - 1; i++) for (const [vi, p] of [[0, P[0]], [i, P[i]], [i + 1, P[i + 1]]]) push(arr, p, f.vn ? f.vn[vi] : f.n, col, f.tag === 'ceiling' ? 420 : f.emit ? 500 : f.alpha ? 1000 + Math.round(clamp(f.alpha, 0, .99) * 100) : g, uv(p, vi), texId);
@@ -25690,6 +25699,137 @@ function tmNeeded(r) {
 { const base = cloudOpen; cloudOpen = function () { const r = base.apply(this, arguments);
   setTimeout(async () => { try { if (!logOnline()) return; const co = await sb('companies?select=org&id=eq.' + CLOUD.ctx.cid); if (co && co[0]) CLOUD.ctx.org = co[0].org || {}; } catch (e) {} }, 3000);
   return r; }; }
+
+// =====================================================================
+// Wall finish in layers (bands) from the floor up: e.g. dark wood tiles, then a row of decor tiles, then light
+// tiles to the ceiling. Each band: paint or tiles (colour / photo / camera), tile size, grout, laid straight or
+// half-offset. And: a "👁 show all" chip on the 3D when units are hidden.
+// =====================================================================
+addAR({
+  'Tile layers (bands)': 'طبقات بلاط (فوق بعض)', 'Band {n}': 'طبقة {n}', 'Add a band': 'إضافة طبقة', 'Paint': 'دهان', 'Tiles': 'بلاط', 'Band from': 'من ارتفاع', 'Band to (0 = ceiling)': 'لحد ارتفاع (0 = السقف)', 'ceiling': 'السقف',
+  'Laying': 'طريقة الرص', 'Straight': 'عادي', 'Half offset': 'متخالف نص بلاطة', 'Ready layouts': 'تقسيمات جاهزة', 'Dark below + decor row + light above': 'غامق تحت + صف ديكور + فاتح فوق',
+  'Decor row only': 'صف ديكور بس', 'Splashback band': 'حزام فوق الرخامة', 'Photo': 'صورة', '📷 Camera': '📷 الكاميرا', 'Upload': 'رفع', 'Remove': 'شيل',
+  'The bands go from the floor up. Where there is no band the wall takes the paint colour.': 'الطبقات من الأرض لفوق. المكان اللي مفيهوش طبقة بياخد لون الدهان.',
+  'For a decor row: one row, its height = the tile height, with the photo of the decor tile.': 'لصف الديكور: صف واحد، ارتفاعه = ارتفاع البلاطة، بصورة بلاطة الديكور.',
+  'Show all ({n})': 'إظهار الكل ({n})', 'Overlaps band {n}': 'داخلة على طبقة {n}',
+});
+// ---------- the pieces of a wall that carry a finish: [{ z0, z1, color, tex, uvMap }]
+const BAND_UNIT = new Map();
+function bandOn(wf) { return wf && wf.mode === 'bands' && Array.isArray(wf.bands) && wf.bands.length; }
+function bandTop(b, H) { return clamp(b.to > 0 ? b.to : H, 0, H); }
+// one repeat of the band as a picture: tiles with grout, the second row moved half a tile when laid half-offset
+function bandUnit(b) {
+  const tw = Math.max(20, +b.tileW || 300), th = Math.max(20, +b.tileH || 600), half = b.lay === 'half';
+  const key = [b.img ? b.img.length + b.img.slice(-48) : '-', b.tileColor, tw, th, b.grout, b.groutColor, b.lay].join('|');
+  if (BAND_UNIT.has(key)) return BAND_UNIT.get(key);
+  const im = b.img ? finImg(b) : null; if (b.img && !im) return null;
+  const S = 1024, rows = half ? 2 : 1, c = document.createElement('canvas'); c.width = S; c.height = S;
+  const g = c.getContext('2d'), kx = S / tw, ky = S / (th * rows), gr = Math.max(0, +b.grout || 0);
+  g.fillStyle = b.groutColor || '#c4bdb1'; g.fillRect(0, 0, S, S);
+  const tile = (x, y) => { const gx = gr * kx / 2, gy = gr * ky / 2, w = tw * kx - 2 * gx, hh = th * ky - 2 * gy, X = x + gx, Y = y + gy;
+    if (im) { const s = Math.max(w / im.naturalWidth, hh / im.naturalHeight), sw = w / s, sh = hh / s; g.drawImage(im, (im.naturalWidth - sw) / 2, (im.naturalHeight - sh) / 2, sw, sh, X, Y, w, hh); }
+    else { g.fillStyle = b.tileColor || '#efe9df'; g.fillRect(X, Y, w, hh); }
+    const sh2 = g.createLinearGradient(X, Y, X + w, Y + hh); sh2.addColorStop(0, 'rgba(255,255,255,.12)'); sh2.addColorStop(.5, 'rgba(255,255,255,0)'); sh2.addColorStop(1, 'rgba(0,0,0,.05)'); g.fillStyle = sh2; g.fillRect(X, Y, w, hh); };
+  // the picture's bottom row sits on the band's bottom edge
+  for (let r = 0; r < rows; r++) { const y = S - (r + 1) * th * ky, off = half && r % 2 ? -tw * kx / 2 : 0; tile(off, y); if (off) tile(off + tw * kx, y); }
+  const url = c.toDataURL('image/jpeg', .9); BAND_UNIT.set(key, url); return url;
+}
+function wallSegs(wf, wl) {
+  const H = wl.h;
+  if (!bandOn(wf)) {
+    if (wf.mode !== 'tiles') return [];
+    const b0 = clamp(wf.from || 0, 0, H), b1 = clamp(wf.to > 0 ? wf.to : H, b0, H);
+    return [{ z0: b0, z1: b1, color: wf.img ? wf.groutColor : wf.tileColor, tex: { kind: 'wall', a: wl.a, e: wl.e } }];
+  }
+  const out = [];
+  for (const b of wf.bands) {
+    const z0 = clamp(+b.from || 0, 0, H), z1 = bandTop(b, H); if (z1 - z0 < 1) continue;
+    if (b.mode !== 'tiles') { out.push({ z0, z1, color: b.color || wf.color }); continue; }
+    const img = bandUnit(b), tw = Math.max(20, +b.tileW || 300), rh = Math.max(20, +b.tileH || 600) * (b.lay === 'half' ? 2 : 1), S = 1000;
+    const col = b.img ? (b.groutColor || '#c4bdb1') : (b.tileColor || '#efe9df');
+    if (!img) { out.push({ z0, z1, color: col }); continue; }
+    const a = wl.a, e = wl.e;
+    out.push({ z0, z1, color: '#ffffff', tex: { kind: 'band', img, size: S },
+      uvMap: p => ({ x: ((p.x - a.x) * e.x + (p.z - a.y) * e.y) * S / tw, y: -(p.y - z0) * S / rh }) });
+  }
+  // a later band wins where two overlap
+  return out.reverse();
+}
+// columns and beams: the same bands where they reach them
+{ const base = structFaces; structFaces = function (out, it) {
+  const wf = App.doc.finish.wall; if (!bandOn(wf)) return base.apply(this, arguments);
+  const fp = footprint(it), z0 = it.elev, z1 = it.elev + it.h, H = App.doc.room.height;
+  const segs = wallSegs(wf, { h: H, a: { x: 0, y: 0 }, e: { x: 1, y: 0 } });
+  const cuts = [...new Set([z0, ...segs.flatMap(g => [g.z0, g.z1]).filter(z => z > z0 + .5 && z < z1 - .5), z1])].sort((p, q) => p - q);
+  for (let k = 0; k < cuts.length - 1; k++) {
+    const za = cuts[k], zb = cuts[k + 1], mid = (za + zb) / 2, g = segs.find(x => mid > x.z0 && mid < x.z1);
+    const i0 = out.length, col0 = g ? (g.tex ? ((wf.bands.find(b => b.mode === 'tiles') || {}).tileColor || '#efe9df') : g.color) : wf.color;
+    prism(out, fp, za, zb, typeof mix === 'function' ? mix(col0, '#000000', .07) : col0, it.id, { gloss: 5, skipTop: k < cuts.length - 2 || it.def === 'beam', skipBottom: k > 0 || it.def === 'column' });
+    if (g && g.tex) { const b0 = g.tex, zz = g.z0, ref = wf.bands.find(b => bandUnit(b) === b0.img) || {}, tw = Math.max(20, +ref.tileW || 300), rh = Math.max(20, +ref.tileH || 600) * (ref.lay === 'half' ? 2 : 1);
+      for (let i = i0; i < out.length; i++) { const f = out[i]; if (Math.abs(f.n.y) > .5) continue;
+        const ex = -f.n.z, ez = f.n.x; f.color = '#ffffff'; f.tex = b0; f.uvMap = p => ({ x: (p.x * ex + p.z * ez) * 1000 / tw, y: -(p.y - zz) * 1000 / rh }); } }
+  }
+}; }
+
+// ---------- the editor in Room settings › Wall finish
+const BAND_DEF = () => ({ id: Math.random().toString(36).slice(2, 8), mode: 'tiles', from: 0, to: 0, color: '#ebe7df', tileColor: '#efe9df', img: '', tileW: 250, tileH: 500, grout: 2, groutColor: '#c4bdb1', lay: 'grid' });
+const BAND_PRESETS = {
+  'Dark below + decor row + light above': () => [Object.assign(BAND_DEF(), { from: 0, to: 1000, tileColor: '#6e5440', groutColor: '#4a3a2c', lay: 'half' }),
+    Object.assign(BAND_DEF(), { from: 1000, to: 1250, tileH: 250, tileW: 500, tileColor: '#f1e9db' }), Object.assign(BAND_DEF(), { from: 1250, to: 0, tileColor: '#e6dccb', lay: 'half' })],
+  'Decor row only': () => [Object.assign(BAND_DEF(), { from: 1150, to: 1400, tileH: 250, tileW: 500, tileColor: '#f1e9db' })],
+  'Splashback band': () => [Object.assign(BAND_DEF(), { from: 910, to: 1450, tileW: 300, tileH: 600 })],
+};
+function bandsEditor(F) {
+  const box = h('div', { class: 'bands' });
+  box.append(h('p', { class: 'note' }, t('The bands go from the floor up. Where there is no band the wall takes the paint colour.')),
+    h('div', { class: 'brow' }, h('small', null, t('Ready layouts') + ':'), Object.keys(BAND_PRESETS).map(k => h('button', { type: 'button', class: 'small', onclick: () => edit(() => { F.bands = BAND_PRESETS[k](); }) }, t(k)))));
+  const B = F.bands || [], H = App.doc.room.height;
+  B.forEach((b, i) => {
+    const set = (k, v) => edit(() => { b[k] = v; });
+    const up = h('input', { type: 'file', accept: 'image/*', style: 'display:none' });
+    up.addEventListener('change', async () => { const f = up.files[0]; if (!f) return; try { const url = await readImage(f, 1024); edit(() => { b.img = url; b.mode = 'tiles'; }); } catch (e) { toast(t(e.message)); } });
+    const over = B.findIndex((o, j) => j !== i && o.from < bandTop(b, H) && bandTop(o, H) > b.from);
+    const card = h('div', { class: 'bandcard' },
+      h('div', { class: 'bandh' }, h('b', null, t('Band {n}', { n: i + 1 })), h('span', { class: 'bandsw', style: b.img ? `background-image:url(${b.img})` : `background:${b.mode === 'tiles' ? b.tileColor : b.color}` }),
+        h('small', { class: 'note' }, `${fmtLen(b.from || 0)} → ${b.to > 0 ? fmtLen(b.to) : t('ceiling')} ${uLab()}`), over >= 0 ? h('small', { class: 'bandwarn' }, '⚠ ' + t('Overlaps band {n}', { n: over + 1 })) : null, h('span', { class: 'grow' }),
+        h('button', { type: 'button', class: 'small', disabled: i === 0 || null, title: '↑', onclick: () => edit(() => { B.splice(i - 1, 0, B.splice(i, 1)[0]); }) }, '↑'),
+        h('button', { type: 'button', class: 'small danger', onclick: () => edit(() => { B.splice(i, 1); }) }, '✕')),
+      h('div', { class: 'seg fin' }, [['tiles', 'Tiles'], ['color', 'Paint']].map(([v, l]) => h('button', { type: 'button', class: (b.mode || 'tiles') === v ? 'on' : '', onclick: () => set('mode', v) }, t(l)))),
+      h('div', { class: 'grid2' }, numField('Band from', b.from || 0, v => set('from', v), { min: 0, max: 6000 }), numField('Band to (0 = ceiling)', b.to || 0, v => set('to', v), { min: 0, max: 6000 })),
+      b.mode === 'color' ? colorField('Wall paint colour', b.color, v => set('color', v)) : h('div', null,
+        h('div', { class: 'texrow' }, b.img ? h('img', { src: b.img, class: 'texprev', alt: '' }) : h('div', { class: 'texprev', style: `background:${b.tileColor}` }),
+          h('div', { class: 'brow' }, h('button', { type: 'button', onclick: () => up.click() }, t(b.img ? 'Change photo' : 'Upload tile photo')),
+            typeof tileCamDialog === 'function' ? h('button', { type: 'button', onclick: () => tileCamDialog({ target: 'wall', onDone: res => edit(() => { b.img = res.img; b.tileW = res.tileW; b.tileH = res.tileH; b.mode = 'tiles'; }) }) }, t('📷 Camera')) : null,
+            b.img ? h('button', { type: 'button', class: 'danger', onclick: () => set('img', '') }, t('Remove photo')) : null), up),
+        h('div', { class: 'grid2' }, numField('Tile width', b.tileW, v => set('tileW', v), { min: 20, max: 3000 }), numField('Tile height', b.tileH, v => set('tileH', v), { min: 20, max: 3000 }),
+          numField('Grout width', b.grout, v => set('grout', v), { min: 0, max: 20, step: .5 }), colorField('Grout colour', b.groutColor, v => set('groutColor', v)),
+          b.img ? null : colorField('Tile colour', b.tileColor, v => set('tileColor', v))),
+        h('div', { class: 'seg fin' }, h('small', null, t('Laying') + ': '), [['grid', 'Straight'], ['half', 'Half offset']].map(([v, l]) => h('button', { type: 'button', class: (b.lay || 'grid') === v ? 'on' : '', onclick: () => set('lay', v) }, t(l))))));
+    box.append(card);
+  });
+  box.append(h('button', { type: 'button', class: 'primary', onclick: () => edit(() => { const last = B[B.length - 1]; const nb = BAND_DEF(); nb.from = last ? (last.to > 0 ? last.to : Math.max(0, H - 300)) : 0; (F.bands = B).push(nb); }) }, '+ ' + t('Add a band')),
+    h('p', { class: 'note' }, t('For a decor row: one row, its height = the tile height, with the photo of the decor tile.')));
+  return box;
+}
+{ const base = finishSection; finishSection = function (kind) {
+  const r = base.apply(this, arguments);
+  try { if (kind !== 'wall') return r; const F = App.doc.finish.wall, sel = r.querySelector('select');
+    if (sel && !sel.querySelector('option[value=bands]')) { sel.append(h('option', { value: 'bands', selected: F.mode === 'bands' || null }, t('Tile layers (bands)'))); if (F.mode === 'bands') sel.value = 'bands'; }
+    if (F.mode === 'bands') { if (!Array.isArray(F.bands)) F.bands = []; r.append(bandsEditor(F)); }
+    sel && sel.addEventListener('change', () => { if (sel.value === 'bands' && !(F.bands && F.bands.length)) edit(() => { F.mode = 'bands'; F.bands = BAND_PRESETS['Dark below + decor row + light above'](); }); });
+  } catch (e) { console.warn(e); }
+  return r;
+}; }
+
+// ---------- 👁 show all: on the 3D itself, whenever some units are hidden
+function showHidChip() {
+  const pane = $('#pane3d'); if (!pane || !App.doc) return;
+  const n = App.doc.items.filter(i => i.hidden).length; let c = pane.querySelector('.showhid');
+  if (!n) { c && c.remove(); return; }
+  if (!c) { c = h('button', { type: 'button', class: 'showhid', onclick: () => edit(() => { for (const i of App.doc.items) delete i.hidden; }) }); pane.append(c); }
+  c.textContent = '👁 ' + t('Show all ({n})', { n });
+}
+{ const base = renderAll; renderAll = function () { const r = base.apply(this, arguments); try { showHidChip(); } catch (e) {} return r; }; }
 
 </script>
 </body>
